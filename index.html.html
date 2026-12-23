@@ -1,0 +1,3262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scheduling Practice Simulator</title>
+  <style>
+    :root {
+      --blue-900: #0c2d57;
+      --blue-800: #13417a;
+      --blue-700: #1a569e;
+      --blue-600: #226bc2;
+      --blue-100: #e8f1fc;
+      --blue-50: #f4f8fe;
+      --yellow-500: #f4b400;
+      --yellow-400: #fbc82d;
+      --yellow-100: #fff8dc;
+      --yellow-50: #fffdf2;
+      --slate-900: #102033;
+      --slate-700: #334860;
+      --slate-600: #4c637d;
+      --slate-400: #7c90a8;
+      --slate-200: #d5e0ec;
+      --slate-100: #eef3f8;
+      --slate-50: #f8fafd;
+      --white: #ffffff;
+      --green-700: #146c43;
+      --green-100: #d1f4e0;
+      --amber-800: #8a5300;
+      --amber-100: #ffefc2;
+      --red-700: #b02a37;
+      --red-100: #fde2e4;
+      --shadow-sm: 0 1px 3px rgba(12, 45, 87, 0.08);
+      --shadow-md: 0 6px 18px rgba(12, 45, 87, 0.12);
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--slate-100);
+      color: var(--slate-900);
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    header.app-header {
+      background: linear-gradient(135deg, var(--blue-900) 0%, var(--blue-700) 100%);
+      color: var(--white);
+      padding: 18px 28px;
+      border-bottom: 4px solid var(--yellow-400);
+      box-shadow: var(--shadow-md);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    header.app-header h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .header-badge {
+      background: var(--yellow-400);
+      color: var(--blue-900);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .history-count-pill {
+      background: rgba(255, 255, 255, 0.18);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 22px auto 48px;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: visible;
+    }
+
+    .card-header {
+      background: var(--blue-50);
+      border-bottom: 1px solid var(--slate-200);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: var(--blue-900);
+      font-weight: 700;
+    }
+
+    .card-body { padding: 20px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+
+    @media (max-width: 1024px) {
+      .grid-5, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .grid-5, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.82rem; font-weight: 600; color: var(--slate-700); }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="tel"],
+    input[type="email"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--slate-200);
+      border-radius: 7px;
+      font-size: 0.9rem;
+      color: var(--slate-900);
+      background: var(--white);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--blue-700);
+      box-shadow: 0 0 0 3px rgba(26, 86, 158, 0.14);
+    }
+
+    textarea { min-height: 76px; resize: vertical; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--blue-700); color: var(--white); border-color: var(--blue-800); }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-800); }
+    .btn-yellow { background: var(--yellow-400); color: var(--blue-900); border-color: #d8a200; }
+    .btn-yellow:hover:not(:disabled) { background: var(--yellow-500); }
+    .btn-outline { background: var(--white); color: var(--blue-800); border-color: var(--blue-700); }
+    .btn-outline:hover:not(:disabled) { background: var(--blue-50); }
+    .btn-subtle { background: var(--slate-100); color: var(--slate-700); border-color: var(--slate-200); }
+    .btn-subtle:hover:not(:disabled) { background: var(--slate-200); }
+    .btn-danger { background: var(--red-700); color: var(--white); border-color: #8c1d28; }
+
+    .actions-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+
+    th {
+      background: var(--blue-900);
+      color: var(--white);
+      text-align: left;
+      padding: 10px 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    td { padding: 10px 12px; border-bottom: 1px solid var(--slate-200); vertical-align: middle; }
+    tbody tr.clickable-row:hover { background: var(--blue-50); cursor: pointer; }
+
+    .status-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .status-Signed, .status-Confirmed { background: var(--green-100); color: var(--green-700); }
+    .status-Schedule, .status-Scheduled { background: var(--blue-100); color: var(--blue-800); }
+    .status-Cancelled { background: var(--red-100); color: var(--red-700); }
+    .status-Rescheduled { background: var(--yellow-100); color: var(--amber-800); border: 1px solid var(--yellow-400); }
+    .status-Order { background: var(--yellow-100); color: var(--amber-800); border: 1px solid var(--yellow-400); }
+
+    .history-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+      justify-content: space-between;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .history-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+      flex: 1 1 560px;
+    }
+
+    .slot-change-cell {
+      font-size: 0.82rem;
+      line-height: 1.35;
+      min-width: 210px;
+    }
+
+    .slot-arrow {
+      color: var(--blue-700);
+      font-weight: 700;
+      margin: 0 4px;
+    }
+
+    .account-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: var(--blue-50);
+      border: 1px solid var(--blue-100);
+      border-left: 5px solid var(--blue-700);
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+
+    .account-identity { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .account-identity h3 { margin: 0; font-size: 1.2rem; color: var(--blue-900); }
+
+    .mrn-chip {
+      background: var(--yellow-100);
+      color: var(--blue-900);
+      border: 1px solid var(--yellow-400);
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .context-menu {
+      position: fixed;
+      z-index: 120;
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-top: 3px solid var(--yellow-400);
+      border-radius: 8px;
+      box-shadow: var(--shadow-md);
+      min-width: 215px;
+      padding: 6px 0;
+      display: none;
+    }
+
+    .context-menu button {
+      width: 100%;
+      background: transparent;
+      border: none;
+      text-align: left;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      color: var(--slate-900);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .context-menu button:hover {
+      background: var(--blue-50);
+      color: var(--blue-800);
+      font-weight: 600;
+    }
+
+    .sub-card {
+      border: 1px solid var(--slate-200);
+      border-radius: 9px;
+      background: var(--white);
+      margin-bottom: 18px;
+      overflow: visible;
+    }
+
+    .sub-card-header {
+      background: var(--blue-50);
+      border-bottom: 1px solid var(--slate-200);
+      padding: 11px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-radius: 9px 9px 0 0;
+    }
+
+    .sub-card-header h3 { margin: 0; font-size: 1rem; color: var(--blue-900); font-weight: 700; }
+    .sub-card-body { padding: 16px; }
+
+    .search-options-box {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+
+    .search-options-title { font-weight: 700; color: var(--blue-900); margin-bottom: 10px; font-size: 0.94rem; }
+
+    .avail-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+    }
+
+    .sort-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--slate-700);
+    }
+
+    .sort-group label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+    .sort-group input[type="text"] { width: 96px; padding: 5px 8px; font-size: 0.85rem; }
+
+    .avail-tabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 2px solid var(--blue-700);
+      margin-bottom: 0;
+    }
+
+    .avail-tab-btn {
+      padding: 7px 16px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      border: 1px solid var(--slate-200);
+      border-bottom: none;
+      background: var(--slate-100);
+      color: var(--slate-700);
+      cursor: pointer;
+      border-radius: 6px 6px 0 0;
+    }
+
+    .avail-tab-btn.active {
+      background: var(--blue-700);
+      color: var(--white);
+      border-color: var(--blue-700);
+    }
+
+    .columns-scroll-wrap {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 12px;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      align-items: flex-start;
+    }
+
+    .site-col {
+      min-width: 265px;
+      max-width: 320px;
+      flex: 0 0 285px;
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .site-col-header {
+      background: #6c8ec4;
+      color: var(--white);
+      padding: 7px 10px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .site-col-sub {
+      background: #dce6f5;
+      color: var(--blue-900);
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border-bottom: 1px solid var(--slate-200);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .site-col-meta {
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--slate-200);
+      background: var(--white);
+    }
+
+    .site-col-meta .miles-link {
+      color: var(--blue-700);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    .site-col-body {
+      max-height: 430px;
+      overflow-y: auto;
+      padding: 6px 8px;
+    }
+
+    .col-day-heading {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--blue-900);
+      background: var(--yellow-50);
+      border-left: 3px solid var(--yellow-400);
+      padding: 3px 7px;
+      margin: 6px 0 5px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .col-day-heading:first-child { margin-top: 0; }
+
+    .col-slot-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 7px;
+      border: 1px solid var(--slate-200);
+      border-radius: 4px;
+      margin-bottom: 3px;
+      cursor: pointer;
+      background: var(--white);
+      font-size: 0.78rem;
+      transition: background 0.12s;
+    }
+
+    .col-slot-row:hover {
+      background: var(--blue-50);
+      border-color: var(--blue-700);
+    }
+
+    .col-slot-row.selected {
+      background: var(--yellow-400);
+      border-color: #b78700;
+      color: var(--blue-900);
+      font-weight: 700;
+    }
+
+    .col-slot-cap {
+      font-size: 0.73rem;
+      color: var(--slate-600);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .review-box {
+      background: #f1f3f5;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 16px 18px;
+      font-family: Georgia, "Times New Roman", serif;
+      color: #111827;
+      font-size: 0.94rem;
+      line-height: 1.42;
+    }
+
+    .review-address-lines {
+      margin-top: 6px;
+      white-space: pre-line;
+    }
+
+    .prep-divider {
+      border: 0;
+      border-top: 2px dashed #64748b;
+      margin: 14px 0 12px;
+    }
+
+    .prep-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+      color: #111827;
+      margin-bottom: 12px;
+    }
+
+    .prep-reviewed-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .prep-script-block {
+      font-size: 0.87rem;
+      color: #111827;
+      line-height: 1.48;
+    }
+
+    .prep-script-block p { margin: 0 0 10px; }
+    .prep-script-list { margin: 0 0 10px; padding-left: 0; list-style: none; }
+    .prep-script-list li { margin: 0; }
+
+    .prep-box {
+      background: #f1f3f5;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 14px 16px;
+      margin-top: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .prep-box h4 { margin: 0 0 8px; color: var(--blue-900); font-size: 0.95rem; }
+
+    .doc-list-item {
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: var(--slate-50);
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: all 0.15s;
+    }
+
+    .doc-list-item:hover, .doc-list-item.active { background: var(--blue-50); border-color: var(--blue-700); }
+    .doc-detail-panel { border: 1px solid var(--slate-200); border-radius: 8px; padding: 16px; background: var(--white); }
+    .selectable-row.selected-doc-row { background: var(--yellow-100) !important; outline: 2px solid var(--yellow-400); }
+
+    .price-callout {
+      background: var(--yellow-50);
+      border: 1px solid var(--yellow-400);
+      color: var(--blue-900);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      margin-top: 10px;
+    }
+
+    .screening-group {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-left: 4px solid var(--blue-700);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .screening-group:last-child { margin-bottom: 0; }
+
+    .screening-group-title {
+      margin: 0 0 10px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--blue-900);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .screening-badge {
+      background: var(--yellow-100);
+      color: var(--blue-900);
+      border: 1px solid var(--yellow-400);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .screening-notice {
+      background: var(--blue-50);
+      border: 1px solid var(--blue-100);
+      color: var(--slate-700);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 32, 51, 0.55);
+      z-index: 150;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      background: var(--white);
+      border-radius: 10px;
+      border: 1px solid var(--slate-200);
+      box-shadow: var(--shadow-md);
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      background: var(--blue-900);
+      color: var(--white);
+      padding: 13px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid var(--yellow-400);
+    }
+
+    .modal-header h3 { margin: 0; font-size: 1.05rem; }
+    .modal-body { padding: 18px; }
+    .modal-footer {
+      padding: 12px 18px;
+      background: var(--slate-50);
+      border-top: 1px solid var(--slate-200);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .muted { color: var(--slate-600); font-size: 0.85rem; }
+
+    .exam-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+    .exam-row input { flex: 1; }
+    .exam-slot-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+    }
+    .exam-slot-badge {
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--slate-100);
+      border: 1px solid var(--slate-200);
+      color: var(--slate-700);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .exam-slot-badge.assigned {
+      background: var(--green-100);
+      border-color: #8fd3b0;
+      color: var(--green-700);
+    }
+    .exam-row.active-slot-target {
+      background: var(--yellow-50);
+      border: 1px solid var(--yellow-400);
+      border-radius: 8px;
+      padding: 6px;
+    }
+    .exam-combobox { position: relative; flex: 1; min-width: 240px; }
+
+    .exam-dropdown-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      max-height: 270px;
+      overflow-y: auto;
+      background: var(--white);
+      border: 1px solid var(--blue-700);
+      border-top: 3px solid var(--yellow-400);
+      border-radius: 8px;
+      box-shadow: var(--shadow-md);
+      z-index: 95;
+      display: none;
+    }
+
+    .exam-dropdown-menu.open { display: block; }
+
+    .exam-dropdown-item {
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      color: var(--slate-900);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--slate-100);
+    }
+
+    .exam-dropdown-item:last-child { border-bottom: none; }
+    .exam-dropdown-item:hover, .exam-dropdown-item.active { background: var(--blue-50); color: var(--blue-900); font-weight: 600; }
+
+    .exam-cat-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--yellow-100);
+      color: var(--blue-900);
+      border: 1px solid var(--yellow-400);
+      white-space: nowrap;
+    }
+
+    .feedback-banner {
+      background: var(--blue-50);
+      border: 1px solid var(--blue-700);
+      color: var(--blue-900);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <h1>Scheduling Practice Simulator</h1>
+      <div class="header-right">
+        <button type="button" class="btn btn-yellow" id="headerAppointmentHistoryBtn">
+          Appointment History <span class="history-count-pill" id="headerHistoryCount">0</span>
+        </button>
+        <span class="header-badge">Radiology Training Environment</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="feedback-banner" id="feedbackBanner"></div>
+
+    <section class="card" id="appointmentHistorySection" style="display: none;">
+      <div class="card-header">
+        <h2>Appointment History</h2>
+        <div class="actions-row">
+          <button type="button" class="btn btn-outline" id="exportHistoryCsvBtn">Export CSV</button>
+          <button type="button" class="btn btn-subtle" id="closeHistoryBtn">Close</button>
+        </div>
+      </div>
+      <div class="card-body" id="appointmentHistoryBody"></div>
+    </section>
+
+    <section class="card" id="patientSearchSection">
+      <div class="card-header">
+        <h2>Patient Search</h2>
+        <div class="actions-row">
+          <button type="button" class="btn btn-yellow" id="openNewAppointmentBtn">Schedule New Patient Appointment</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="grid-5">
+          <div class="field">
+            <label for="searchFirstName">First Name(s)</label>
+            <input type="text" id="searchFirstName" placeholder="e.g., Michael" />
+          </div>
+          <div class="field">
+            <label for="searchLastName">Last Name(s)</label>
+            <input type="text" id="searchLastName" placeholder="e.g., Miller" />
+          </div>
+          <div class="field">
+            <label for="searchDob">Date of Birth</label>
+            <input type="date" id="searchDob" />
+          </div>
+          <div class="field">
+            <label for="searchPhone">Phone Number</label>
+            <input type="text" id="searchPhone" placeholder="e.g., 305-555-2211" />
+          </div>
+          <div class="field">
+            <label for="searchMrn">Medical Record Number (MRN)</label>
+            <input type="text" id="searchMrn" placeholder="e.g., MRN-100001" />
+          </div>
+        </div>
+        <div class="actions-row" style="margin-top: 12px;">
+          <button type="button" class="btn btn-primary" id="runSearchBtn">Search</button>
+          <button type="button" class="btn btn-subtle" id="clearSearchBtn">Clear</button>
+        </div>
+        <div id="searchResultsArea" style="display: none; margin-top: 14px;"></div>
+      </div>
+    </section>
+
+    <section class="card" id="patientAccountSection" style="display: none;">
+      <div class="card-header">
+        <h2>Patient Account &amp; History</h2>
+        <button type="button" class="btn btn-subtle" id="closeAccountBtn">Close Account</button>
+      </div>
+      <div class="card-body" id="patientAccountBody"></div>
+    </section>
+
+    <section class="card" id="patientDocumentsSection" style="display: none;">
+      <div class="card-header">
+        <h2>Patient Documents</h2>
+        <div class="actions-row">
+          <button type="button" class="btn btn-yellow" id="addDocumentBtn">Add Document</button>
+          <button type="button" class="btn btn-subtle" id="closeDocumentsBtn">Close</button>
+        </div>
+      </div>
+      <div class="card-body" id="patientDocumentsBody"></div>
+    </section>
+
+    <section class="card" id="scheduleAppointmentSection" style="display: none;">
+      <div class="card-header">
+        <h2 id="scheduleSectionTitle">Schedule Appointment</h2>
+        <button type="button" class="btn btn-subtle" id="closeScheduleBtn">Close</button>
+      </div>
+      <div class="card-body" id="scheduleAppointmentBody"></div>
+    </section>
+  </main>
+
+  <div class="context-menu" id="examContextMenu"></div>
+
+  <div class="modal-backdrop" id="appModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Modal</h3>
+        <button type="button" class="btn btn-subtle" id="modalCloseX" style="padding: 4px 10px;">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY_V8 = "scheduling_practice_simulator_v8";
+      const STORAGE_KEY_V7 = "scheduling_practice_simulator_v7";
+      const STORAGE_KEY_V6 = "scheduling_practice_simulator_v6";
+
+      function showBannerMessage(text) {
+        const banner = document.getElementById("feedbackBanner");
+        if (!banner) return;
+        banner.textContent = text;
+        banner.style.display = "block";
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatTimestamp(isoOrNow) {
+        const dt = isoOrNow ? new Date(isoOrNow) : new Date();
+        if (Number.isNaN(dt.getTime())) return String(isoOrNow || "");
+        return dt.toLocaleString("en-US", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+      }
+
+      function formatSlotLabel(slot) {
+        if (!slot || (!slot.date && !slot.time && !slot.siteName)) return "—";
+        const datePart = slot.date || "No Date";
+        const timePart = slot.time ? ` (${slot.time})` : "";
+        const sitePart = slot.siteName ? ` @ ${slot.siteName}` : "";
+        return `${datePart}${timePart}${sitePart}`;
+      }
+
+      function buildPreloadedModalities() {
+        const list = [];
+        const addExam = (name) => { if (!list.includes(name)) list.push(name); };
+
+        const bilateralBones = [
+          "Shoulder", "Humerus", "Radius", "Ulna", "Forearm", "Wrist", "Hand",
+          "Fingers", "Femur", "Patella", "Knee", "Tibia", "Fibula", "Ankle",
+          "Foot", "Toes", "Clavicle", "Scapula", "Ribs", "Hip"
+        ];
+        ["Right", "Left"].forEach((side) => {
+          ["(1 view)", "(2 views)", "(3 views)", "(3 views or more)"].forEach((v) => {
+            bilateralBones.forEach((bone) => addExam(`${bone} Xray, ${side} ${v}`));
+          });
+        });
+
+        ["Sternum", "Pelvis", "Skull", "Facial Bones", "Nasal Bones", "Mandible", "Cervical Spine", "Thoracic Spine", "Lumbar Spine", "Sacrum/Coccyx", "Chest", "Abdomen"].forEach((part) => {
+          ["(1 view)", "(2 views)", "(2-3 views)", "(3 views)", "(3 views or more)"].forEach((v) => addExam(`${part} Xray ${v}`));
+        });
+
+        const lateralityUltrasounds = [
+          "Ultrasound Abdomen Complete", "Ultrasound Abdomen Limited", "Ultrasound Liver",
+          "Ultrasound Gallbladder", "Ultrasound Kidneys / Renal", "Ultrasound Bladder",
+          "Ultrasound Spleen", "Ultrasound Pancreas", "Ultrasound Thyroid",
+          "Ultrasound Soft Tissued Head, Neck or Thryroid", "Ultrasound Prostate",
+          "Ultrasound Transvaginal", "Ultrasound Pelvis Complete", "Ultrasound Pelvis Limited",
+          "Ultrasound Pelvis/Transvaginal", "Ultrasound Ovaries",
+          "Ultrasound Soft Tissue / Mass", "Ultrasound Breast",
+          "Ultrasound Veins (Duplex)", "Ultrasound Arteries (Duplex)",
+          "Limited, Joint, or other Non-Vascular Extremity"
+        ];
+        lateralityUltrasounds.forEach((baseUs) => ["Right", "Left", "Bilateral"].forEach((lat) => addExam(`${baseUs}, ${lat}`)));
+
+        [
+          "Ultrasound Pregnancy (Less than 14 weeks)", "Ultrasound Pregnancy (14 weeks or greater)",
+          "3D Tomosynthesis Screening Mammogram", "3D Tomosynthesis Screening Mammogram (Implants)",
+          "3D Tomosynthesis Diagnostic Mammogram Bilateral", "3D Tomosynthesis Diagnostic Mammogram Unilateral",
+          "DEXA SCAN", "DEXA FOREARM/WRIST /HEEL", "DEXA VERTEBRAL FRACTURE ASSESSMENT (VFA)",
+          "Echocardiogram with Spectral Doppler", "Electrocardiogram (EKG)"
+        ].forEach(addExam);
+
+        ["CT Abdomen", "CT Head", "CT Brain", "CT Maxillofacial / Sinuses", "CT Neck", "CT Chest", "CT Pelvis", "CT Abdomen and Pelvis", "CT Cervical Spine", "CT Thoracic Spine", "CT Lumbar Spine", "CT Shoulder", "CT Arm / Humerus", "CT Elbow", "CT Forearm / Wrist / Hand", "CT Hip", "CT Thigh / Femur", "CT Knee", "CT Leg / Tibia-Fibula", "CT Ankle / Foot"].forEach((ctPart) => {
+          ["without contrast", "with contrast", "with/without contrast"].forEach((variant) => addExam(`${ctPart} ${variant}`));
+        });
+
+        ["MRI Knee", "MRI Brain", "MRI Pituitary", "MRI Orbits / Face / Neck", "MRI Cervical Spine", "MRI Thoracic Spine", "MRI Lumbar Spine", "MRI Chest / Cardiac", "MRI Abdomen", "MRI Pelvis", "MRI Shoulder", "MRI Upper Arm", "MRI Elbow", "MRI Wrist / Hand", "MRI Hip", "MRI Thigh", "MRI Ankle / Foot"].forEach((mriPart) => {
+          ["without contrast", "with contrast", "with/without contrast"].forEach((variant) => addExam(`${mriPart} ${variant}`));
+        });
+
+        return list;
+      }
+
+      const MODALITIES = buildPreloadedModalities();
+
+      function getModalityCategory(name) {
+        const lower = name.toLowerCase();
+        if (lower.includes("xray")) return "X-Ray";
+        if (lower.includes("ultrasound") || lower.includes("non-vascular extremity")) return "Ultrasound";
+        if (lower.includes("mammogram") || lower.includes("tomosynthesis")) return "Mammography";
+        if (lower.includes("dexa")) return "DEXA";
+        if (lower.includes("echocardiogram")) return "Echocardiogram";
+        if (lower.includes("electrocardiogram") || lower.includes("ekg")) return "EKG";
+        if (lower.startsWith("ct ")) return "CT";
+        if (lower.startsWith("mri ")) return "MRI";
+        return "General Imaging";
+      }
+
+      function getDurationMinutes(name) {
+        const cat = getModalityCategory(name);
+        if (cat === "X-Ray") return 10;
+        if (cat === "Ultrasound") return 20;
+        if (cat === "DEXA") return 15;
+        if (cat === "Echocardiogram") return 15;
+        if (cat === "EKG") return 20;
+        if (cat === "Mammography") return 20;
+        if (cat === "CT") return 30;
+        if (cat === "MRI") return 45;
+        return 20;
+      }
+      // Separación entre citas de 20 a 30 minutos alineada a bloques limpios (:00, :15, :30, :45)
+      function getSlotSpacingMinutes(modalityName, siteName, dateIso) {
+        const duration = getDurationMinutes(modalityName);
+        let h = 0;
+        const str = `${modalityName}|${siteName}|${dateIso}`;
+        for (let i = 0; i < str.length; i++) h = (h * 37 + str.charCodeAt(i)) % 100000;
+        // Elegir 30 min (en punto / media hora) o 20 min solo cuando la duración lo permita,
+        // pero redondeando el inicio a múltiplos de 15 min para obtener horas exactas como 7:30, 10:00, 2:15, 4:45.
+        const step = (h % 2 === 0) ? 30 : 20;
+        return Math.max(duration, step);
+      }
+
+      function alignMinutesToQuarterHour(totalMins) {
+        return Math.ceil(totalMins / 15) * 15;
+      }
+
+      function getSelfPayPrice(name) {
+        const lower = name.toLowerCase();
+        const cat = getModalityCategory(name);
+        if (cat === "X-Ray") return 40;
+        if (cat === "Ultrasound") return 80;
+        if (cat === "DEXA") return 100;
+        if (cat === "Echocardiogram") return 110;
+        if (cat === "EKG") return 110;
+        if (cat === "Mammography") return 275;
+        if (cat === "CT") return lower.includes("with/without") ? 200 : (lower.includes("with contrast") ? 160 : 130);
+        if (cat === "MRI") return lower.includes("with/without") ? 350 : (lower.includes("with contrast") ? 320 : 300);
+        return 100;
+      }
+
+      function getPrepText(name) {
+        const cat = getModalityCategory(name);
+        if (cat === "X-Ray") {
+          return ["Please remember to remove all jewelry and metal objects; such as watches, necklaces, eyeglasses, removable piercings, etc. prior to the exam."];
+        }
+        if (cat === "Ultrasound") {
+          return [
+            "No coffee, soda, cigarettes, or other stimulants at least 12 hours prior to the exam.",
+            "You do NOT need to fast prior to your appointment.",
+            "You may drink water prior to the procedure."
+          ];
+        }
+        if (cat === "DEXA") {
+          return [
+            "Do not take calcium supplements for at least 24 hours prior to the exam.",
+            "Wear clothing without metal zippers, buttons, or snaps."
+          ];
+        }
+        if (cat === "Echocardiogram" || cat === "EKG") {
+          return [
+            "No coffee, soda, cigarettes, or other stimulants at least 12 hours prior to the exam.",
+            "You do NOT need to fast prior to your appointment.",
+            "You may drink water prior to the procedure."
+          ];
+        }
+        if (cat === "Mammography") {
+          return [
+            "Do not apply deodorant, antiperspirant, powder, or lotion prior to the exam.",
+            "Wear comfortable two-piece clothing."
+          ];
+        }
+        if (cat === "CT") {
+          return [
+            "If contrast is ordered, fast for 4 hours prior to the exam.",
+            "You may drink water prior to the procedure."
+          ];
+        }
+        if (cat === "MRI") {
+          return ["Complete MRI safety screening and remove all metal objects, watches, jewelry, and removable devices prior to the exam."];
+        }
+        return ["Arrive 15 minutes early with valid ID, order/script, and insurance information."];
+      }
+
+      function getCptAndDescription(name) {
+        const lower = String(name || "").toLowerCase();
+        if (lower.includes("chest xray") && lower.includes("2 views")) {
+          return { code: "71046", desc: "Radiologic examination, chest, 2 views" };
+        }
+        const cat = getModalityCategory(name);
+        if (cat === "X-Ray") return { code: "73030", desc: `Radiologic examination, ${name}` };
+        if (cat === "Ultrasound") return { code: "76641", desc: `Ultrasound examination, ${name}` };
+        if (cat === "Mammography") return { code: "77067", desc: `Mammography examination, ${name}` };
+        if (cat === "DEXA") return { code: "77080", desc: `Bone density study, ${name}` };
+        if (cat === "Echocardiogram") return { code: "93306", desc: `Transthoracic echocardiography, ${name}` };
+        if (cat === "EKG") return { code: "93000", desc: `Electrocardiogram, ${name}` };
+        if (cat === "CT") return { code: "74177", desc: `Computed tomography, ${name}` };
+        if (cat === "MRI") return { code: "72148", desc: `Magnetic resonance imaging, ${name}` };
+        return { code: "76499", desc: `Diagnostic imaging procedure, ${name}` };
+      }
+
+      function getModalityScriptLabel(name) {
+        const cat = getModalityCategory(name);
+        if (cat === "X-Ray") return "xray";
+        if (cat === "MRI") return "mri";
+        if (cat === "CT") return "ct";
+        if (cat === "Ultrasound") return "ultrasound";
+        if (cat === "Mammography") return "mammography";
+        return cat.toLowerCase();
+      }
+
+      function formatReviewDate(dateStr) {
+        if (!dateStr) return "";
+        const [y, m, d] = dateStr.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "2-digit", year: "numeric" });
+      }
+
+      function getRequiredScreeningCategories(exams) {
+        const list = Array.isArray(exams) ? exams : [];
+        const cats = new Set();
+        list.forEach((rawName) => {
+          const lower = String(rawName || "").toLowerCase();
+          if (!lower) return;
+          if (lower.includes("mammogram") || lower.includes("tomosynthesis") || lower.includes("ultrasound breast")) cats.add("breast");
+          if (lower.startsWith("ct ")) cats.add("ct");
+          if (lower.startsWith("mri ")) cats.add("mri");
+        });
+        return Array.from(cats);
+      }
+
+      function getDefaultScreeningAnswers() {
+        return {
+          breast: { examType: "", breastCancerLast5Years: "", breastImplants: "", priorBreastImaging: "", priorImagingDetails: "" },
+          ct: { patientAge: "", weight: "", height: "", mobilityIssues: "", ccta: "", lowDoseCt: "", withOrWithWithoutContrast: "", previousCtWithContrast: "", contrastAllergyReaction: "", reactionDetails: "" },
+          mri: { patientAge: "", pacemaker: "", weight: "", height: "", mobilityOrFalls: "", withOrWithWithoutContrast: "", contrastAllergyReaction: "", metalWeldingOrEyes: "", metalObjectInBody: "", metalObjectDetails: "", bulletsInBody: "", bulletDetails: "", implant: "", implantDetails: "", pumps: "", pumpDetails: "", prosthetics: "", prostheticDetails: "", nonNativeBodyItems: "", nonNativeBodyDetails: "", claustrophobic: "" }
+        };
+      }
+
+      const SITES_RAW = [
+        { name: "Akumin Arlington", region: "North Florida", address: "6500 Fort Caroline Rd", cityStateZip: "Jacksonville, FL 32277", zip: "32277", days: [1,2,3,4,5,6] },
+        { name: "Akumin Fleming Island", region: "North Florida", address: "4565 US Hwy 17 S, Ste 150", cityStateZip: "Fleming Island, FL 32003", zip: "32003", days: [1,2,3,4,5] },
+        { name: "Akumin Northside", region: "North Florida", address: "1215-4 Dunn Ave", cityStateZip: "Jacksonville, FL 32218", zip: "32218", days: [1,2,3,4,5,6] },
+        { name: "Akumin Orange Park", region: "North Florida", address: "2020 Professional Center Dr", cityStateZip: "Orange Park, FL 32073", zip: "32073", days: [1,2,3,4,5,6] },
+        { name: "Akumin Riverside", region: "North Florida", address: "4171 Roosevelt Blvd", cityStateZip: "Jacksonville, FL 32210", zip: "32210", days: [1,2,3,4,5] },
+        { name: "Akumin Deltona", region: "Mid Florida", address: "1555 Saxon Blvd, Ste 401", cityStateZip: "Deltona, FL 32725", zip: "32725", days: [1,2,3,4,5,6] },
+        { name: "Akumin Kissimmee West", region: "Mid Florida", address: "1503 W. Oak St", cityStateZip: "Kissimmee, FL 34741", zip: "34741", days: [1,2,3,4,5,6,0] },
+        { name: "Akumin Mount Dora", region: "Mid Florida", address: "3615 Lake Center Dr", cityStateZip: "Mount Dora, FL 32757", zip: "32757", days: [1,2,3,4,5] },
+        { name: "Akumin Orlando", region: "Mid Florida", address: "7960 Forest City Rd, Ste 102", cityStateZip: "Orlando, FL 32810", zip: "32810", days: [1,2,3,4,5,6] },
+        { name: "Akumin Winter Haven", region: "Mid Florida", address: "7524 Cypress Gardens Blvd", cityStateZip: "Winter Haven, FL 33884", zip: "33884", days: [1,2,3,4,5] },
+        { name: "Akumin Clearwater", region: "West Florida", address: "501 S. Lincoln Ave, Ste 15", cityStateZip: "Clearwater, FL 33756", zip: "33756", days: [1,2,3,4,5,6] },
+        { name: "Akumin Largo", region: "West Florida", address: "1301 2nd Ave SW, Ste 100", cityStateZip: "Largo, FL 33770", zip: "33770", days: [1,2,3,4,5] },
+        { name: "Akumin Palm Harbor East", region: "West Florida", address: "34500 US Hwy 19 N", cityStateZip: "Palm Harbor, FL 34684", zip: "34684", days: [1,2,3,4,5,6] },
+        { name: "Akumin Pinellas Park - St. Pete 66th St", region: "West Florida", address: "3451 66th St N", cityStateZip: "St. Petersburg, FL 33710", zip: "33710", days: [1,2,3,4,5,6] },
+        { name: "Akumin Port Charlotte", region: "West Florida", address: "3280 Tamiami Trl", cityStateZip: "Port Charlotte, FL 33952", zip: "33952", days: [1,2,3,4,5] },
+        { name: "Akumin Riverview", region: "West Florida", address: "10510 US Hwy 301 S", cityStateZip: "Riverview, FL 33578", zip: "33578", days: [1,2,3,4,5,6] },
+        { name: "Akumin Sarasota", region: "West Florida", address: "4917 Clark Rd", cityStateZip: "Sarasota, FL 34233", zip: "34233", days: [1,2,3,4,5,6] },
+        { name: "Akumin St. Pete East-4th St", region: "West Florida", address: "350 4th St N", cityStateZip: "St. Petersburg, FL 33701", zip: "33701", days: [1,2,3,4,5] },
+        { name: "Akumin Tampa Armenia", region: "West Florida", address: "2727 W Dr Martin Luther King Jr Blvd", cityStateZip: "Tampa, FL 33607", zip: "33607", days: [1,2,3,4,5,6,0] },
+        { name: "Akumin Trinity", region: "West Florida", address: "2131 Trinity Oaks Blvd", cityStateZip: "Trinity, FL 34655", zip: "34655", days: [1,2,3,4,5,6] },
+        { name: "Akumin Wesley Chapel High Field", region: "West Florida", address: "2653 Bruce B Downs Blvd", cityStateZip: "Wesley Chapel, FL 33544", zip: "33544", days: [1,2,3,4,5,6] },
+        { name: "Akumin Zephyrhills", region: "West Florida", address: "6731 Gall Blvd", cityStateZip: "Zephyrhills, FL 33542", zip: "33542", days: [1,2,3,4,5] },
+        { name: "Akumin Atlantis", region: "South Florida", address: "5051 South Congress Ave", cityStateZip: "Lake Worth, FL 33461", zip: "33461", days: [1,2,3,4,5,6] },
+        { name: "Akumin Aventura", region: "South Florida", address: "2925 NE 199th St, Ste 100", cityStateZip: "Aventura, FL 33180", zip: "33180", days: [1,2,3,4,5,6,0] },
+        { name: "Akumin Aventura View", region: "South Florida", address: "2999 NE 191st St, Ste 103", cityStateZip: "Aventura, FL 33180", zip: "33180", days: [1,2,3,4,5] },
+        { name: "Akumin Aventura Women's Center", region: "South Florida", address: "2925 NE 199th St, Ste 101", cityStateZip: "Aventura, FL 33180", zip: "33180", days: [1,2,3,4,5,6] },
+        { name: "Akumin Boca Raton", region: "South Florida", address: "990 NW 13th St, Ste 1", cityStateZip: "Boca Raton, FL 33486", zip: "33486", days: [1,2,3,4,5,6] },
+        { name: "Akumin Coconut Creek", region: "South Florida", address: "6808 N. State Road 7", cityStateZip: "Coconut Creek, FL 33073", zip: "33073", days: [1,2,3,4,5] },
+        { name: "Akumin Coral Springs", region: "South Florida", address: "9600 W Sample Rd, Ste 100", cityStateZip: "Coral Springs, FL 33065", zip: "33065", days: [1,2,3,4,5,6] },
+        { name: "Akumin Coral Springs Women's Center", region: "South Florida", address: "3100 N State Rd 7, Ste 100", cityStateZip: "Coral Springs, FL 33065", zip: "33065", days: [1,2,3,4,5] },
+        { name: "Akumin Davie", region: "South Florida", address: "4801 S University Dr, Ste 102", cityStateZip: "Davie, FL 33328", zip: "33328", days: [1,2,3,4,5,6] },
+        { name: "Akumin Ft. Lauderdale East", region: "South Florida", address: "1625 SE 3rd Ave, Ste 100", cityStateZip: "Fort Lauderdale, FL 33316", zip: "33316", days: [1,2,3,4,5,6] },
+        { name: "Akumin Ft. Lauderdale Women's Center", region: "South Florida", address: "4701 N Federal Hwy, Ste A10", cityStateZip: "Fort Lauderdale, FL 33308", zip: "33308", days: [1,2,3,4,5] },
+        { name: "Akumin Hollywood Hills", region: "South Florida", address: "3800 Johnson St, Ste B", cityStateZip: "Hollywood, FL 33021", zip: "33021", days: [1,2,3,4,5,6] },
+        { name: "Akumin Miami Beach", region: "South Florida", address: "4302 Alton Rd, Ste 510", cityStateZip: "Miami Beach, FL 33140", zip: "33140", days: [1,2,3,4,5] },
+        { name: "Akumin Oakland Park", region: "South Florida", address: "2300 N Commerce Pkwy, Ste 101", cityStateZip: "Weston, FL 33326", zip: "33326", days: [1,2,3,4,5,6] },
+        { name: "Akumin Pembroke Pines", region: "South Florida", address: "10950 Pines Blvd", cityStateZip: "Pembroke Pines, FL 33026", zip: "33026", days: [1,2,3,4,5,6,0] },
+        { name: "Akumin Plantation", region: "South Florida", address: "8300 W. Sunrise Blvd", cityStateZip: "Plantation, FL 33322", zip: "33322", days: [1,2,3,4,5,6,0] },
+        { name: "Akumin Plantation Gardens", region: "South Florida", address: "7301 NW 4th Street, Ste 107", cityStateZip: "Plantation, FL 33317", zip: "33317", days: [1,2,3,4,5] },
+        { name: "Akumin Royal Palm", region: "South Florida", address: "2450 Metrocentre Blvd", cityStateZip: "West Palm Beach, FL 33407", zip: "33407", days: [1,2,3,4,5,6] },
+        { name: "Akumin Silverlakes", region: "South Florida", address: "701 NW 179th Ave, Bldg C, Ste 102", cityStateZip: "Pembroke Pines, FL 33029", zip: "33029", days: [1,2,3,4,5] },
+        { name: "Akumin Sunrise Lakes", region: "South Florida", address: "2500 N University Dr, Ste 102", cityStateZip: "Sunrise, FL 33322", zip: "33322", days: [1,2,3,4,5,6] },
+        { name: "Akumin Tamarac", region: "South Florida", address: "7707 N University Dr, Ste 102", cityStateZip: "Tamarac, FL 33321", zip: "33321", days: [1,2,3,4,5] },
+        { name: "Akumin Wellington", region: "South Florida", address: "10111 Forest Hill Blvd, Ste 101", cityStateZip: "Wellington, FL 33414", zip: "33414", days: [1,2,3,4,5,6] },
+        { name: "Akumin Weston", region: "South Florida", address: "2229 N. Commerce Pkwy, Ste 150", cityStateZip: "Weston, FL 33326", zip: "33326", days: [1,2,3,4,5,6] },
+        { name: "Akumin Andorra", region: "Pennsylvania", address: "8500 Henry Ave", cityStateZip: "Philadelphia, PA 19128", zip: "19128", days: [1,2,3,4,5,6] },
+        { name: "Akumin Chambersburg", region: "Pennsylvania", address: "1000 Norland Ave", cityStateZip: "Chambersburg, PA 17201", zip: "17201", days: [1,2,3,4,5] },
+        { name: "Akumin Crystal Lake", region: "Pennsylvania", address: "4380 W Crystal Lake Rd", cityStateZip: "McHenry, IL 60050", zip: "60050", days: [1,2,3,4,5] },
+        { name: "Akumin Grant MRI", region: "Pennsylvania", address: "1619 Grant Ave", cityStateZip: "Philadelphia, PA 19115", zip: "19115", days: [1,2,3,4,5,6] },
+        { name: "Akumin Langhorne", region: "Pennsylvania", address: "825 Town Centre Drive", cityStateZip: "Langhorne, PA 19047", zip: "19047", days: [1,2,3,4,5,6] },
+        { name: "Akumin Limerick", region: "Pennsylvania", address: "420 W Linfield Trappe Rd", cityStateZip: "Limerick, PA 19468", zip: "19468", days: [1,2,3,4,5] },
+        { name: "Akumin Northeast", region: "Pennsylvania", address: "2607 Rhawn St, Ste 104", cityStateZip: "Philadelphia, PA 19152", zip: "19152", days: [1,2,3,4,5,6] }
+      ];
+
+      function seededRandom(seed) {
+        const x = Math.sin(seed * 9999.13) * 10000;
+        return x - Math.floor(x);
+      }
+
+      const SITES = SITES_RAW.map((site, idx) => {
+        site.unsupportedCategories = [];
+        const hoursByDay = {};
+        const openVariants = [7 * 60, 7 * 60 + 30, 8 * 60];
+        const closeWeekdayVariants = [18 * 60, 19 * 60, 20 * 60, 21 * 60];
+        const closeSatVariants = [15 * 60, 16 * 60, 17 * 60];
+        const closeSunVariants = [14 * 60, 15 * 60, 16 * 60];
+        site.days.forEach((d, dIdx) => {
+          const openMin = openVariants[Math.floor(seededRandom(idx * 50 + d * 7 + dIdx) * openVariants.length)];
+          let closeMin;
+          if (d === 6) closeMin = closeSatVariants[Math.floor(seededRandom(idx * 70 + d) * closeSatVariants.length)];
+          else if (d === 0) closeMin = closeSunVariants[Math.floor(seededRandom(idx * 90 + d) * closeSunVariants.length)];
+          else closeMin = closeWeekdayVariants[Math.floor(seededRandom(idx * 60 + d * 3) * closeWeekdayVariants.length)];
+          hoursByDay[d] = [openMin, closeMin];
+        });
+        site.hoursByDay = hoursByDay;
+        return site;
+      });
+
+      function zipDistanceMiles(zipA, zipB) {
+        const a = parseInt(String(zipA || "32807").replace(/\D/g, "").slice(0, 5) || "32807", 10);
+        const b = parseInt(String(zipB || "32807").replace(/\D/g, "").slice(0, 5) || "32807", 10);
+        const prefixA = Math.floor(a / 100);
+        const prefixB = Math.floor(b / 100);
+        if (a === b) return 2;
+        if (prefixA === prefixB) return Math.max(3, (Math.abs(a - b) % 14) + 3);
+        const diff = Math.abs(prefixA - prefixB);
+        if (diff <= 4) return diff * 18 + (Math.abs(a - b) % 12);
+        return Math.min(980, diff * 22 + (Math.abs(a - b) % 35));
+      }
+
+      function getDailySlotCap(siteName, dateIso) {
+        let h = 0;
+        const str = `${siteName}|${dateIso}`;
+        for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 100000;
+        return 15 + (h % 6);
+      }
+
+      const FIRST_NAMES_M = ["Michael", "Christopher", "Matthew", "Joshua", "Andrew", "David", "James", "Daniel", "Joseph", "Ryan", "Brandon", "Justin", "Tyler", "Kevin", "Brian", "Eric", "Steven", "Timothy", "Jonathan", "Nathan", "Samuel", "Benjamin", "Alexander", "Carlos", "Mateo", "Javier", "Diego", "Luis", "Gabriel", "Tomas", "Noah", "Liam", "Ethan", "Lucas", "Mason", "Logan", "Sebastian", "Adrian", "Julian", "Victor", "Oscar", "Hector", "Rafael", "Eduardo", "Fernando", "Isaac", "Owen", "Enrique", "Arthur", "Leo"];
+      const FIRST_NAMES_F = ["Jessica", "Ashley", "Jennifer", "Amanda", "Sarah", "Stephanie", "Nicole", "Elizabeth", "Megan", "Lauren", "Rachel", "Hannah", "Brittany", "Kayla", "Samantha", "Victoria", "Amber", "Christina", "Katherine", "Rebecca", "Sofia", "Camila", "Valeria", "Isabella", "Mariana", "Natalia", "Andrea", "Laura", "Gabriela", "Lucia", "Emma", "Olivia", "Ava", "Mia", "Charlotte", "Amelia", "Evelyn", "Abigail", "Harper", "Elena", "Clara", "Paola", "Diana", "Veronica", "Alejandra", "Beatriz", "Carmen", "Patricia", "Monica", "Teresa"];
+      const LAST_NAMES = ["Miller", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Davis", "Wilson", "Anderson", "Thomas", "Taylor", "Moore", "Jackson", "Martin", "Lee", "Thompson", "White", "Harris", "Clark", "Lewis", "Robinson", "Walker", "Young", "Allen", "King", "Wright", "Scott", "Torres", "Hill", "Green", "Adams", "Baker", "Gonzalez", "Nelson", "Carter", "Mitchell", "Perez", "Roberts", "Turner", "Phillips", "Ramirez", "Cruz", "Flores", "Rivera", "Gomez", "Diaz", "Reyes", "Morales", "Ortiz", "Gutierrez", "Chavez", "Ramos", "Castillo", "Mendoza", "Ruiz", "Alvarez", "Castellanos", "Navarro", "Delgado", "Vargas", "Patel", "Shah", "Chen", "Kim", "Nguyen", "Cohen", "Murphy", "Kelly", "Sullivan", "Bennett"];
+      const STREET_NAMES = ["Oak", "Maple", "Cedar", "Pine", "Palm", "Sunset", "Biscayne", "Flagler", "Coral", "Magnolia", "Cypress", "Park", "Lake", "River", "Walnut", "Spruce", "Meadow", "Harbor", "Vista", "Heritage", "Colonial", "Royal", "Banyan", "Hibiscus", "Valencia", "Alhambra", "Miramar", "Kendall", "Brickell", "Seminole"];
+      const STREET_SUFFIXES = ["St", "Ave", "Blvd", "Rd", "Dr", "Ln", "Ct", "Way", "Pkwy", "Cir", "Terr"];
+      const INSURERS = ["Aetna", "BlueCross BlueShield", "Cigna", "UnitedHealthcare", "Humana", "Florida Blue", "Highmark BCBS", "Aetna Medicare"];
+      const DIAGNOSES = ["M54.5 - Low back pain", "R10.9 - Abdominal pain", "M25.561 - Right knee pain", "J06.9 / Chest discomfort", "E11.9 / Routine screening", "N39.0 / Renal evaluation", "R51.9 - Headache", "M75.10 - Rotator cuff disorder"];
+
+      const FL_CITIES = [
+        { city: "Miami", state: "FL", zip: "33125" },
+        { city: "Hialeah", state: "FL", zip: "33012" },
+        { city: "Fort Lauderdale", state: "FL", zip: "33311" },
+        { city: "Orlando", state: "FL", zip: "32807" },
+        { city: "Tampa", state: "FL", zip: "33602" },
+        { city: "Jacksonville", state: "FL", zip: "32207" },
+        { city: "West Palm Beach", state: "FL", zip: "33401" },
+        { city: "Clearwater", state: "FL", zip: "33755" },
+        { city: "Coral Gables", state: "FL", zip: "33134" },
+        { city: "Kissimmee", state: "FL", zip: "34741" },
+        { city: "Sarasota", state: "FL", zip: "34233" },
+        { city: "Pembroke Pines", state: "FL", zip: "33026" }
+      ];
+
+      const PA_CITIES = [
+        { city: "Philadelphia", state: "PA", zip: "19140" },
+        { city: "Allentown", state: "PA", zip: "18101" },
+        { city: "Reading", state: "PA", zip: "19601" },
+        { city: "Harrisburg", state: "PA", zip: "17101" },
+        { city: "Lancaster", state: "PA", zip: "17603" },
+        { city: "Media", state: "PA", zip: "19063" },
+        { city: "Norristown", state: "PA", zip: "19401" }
+      ];
+
+      function generateInitialState() {
+        const doctors = [];
+        const totalDoctors = 52 + 85; // 137 doctores
+        for (let i = 1; i <= totalDoctors; i++) {
+          const isPa = i > Math.round(totalDoctors * 0.82);
+          const gender = i % 2 === 0 ? "Female" : "Male";
+          const fn = gender === "Female"
+            ? FIRST_NAMES_F[(i * 3 + Math.floor(seededRandom(i * 17) * FIRST_NAMES_F.length)) % FIRST_NAMES_F.length]
+            : FIRST_NAMES_M[(i * 3 + Math.floor(seededRandom(i * 19) * FIRST_NAMES_M.length)) % FIRST_NAMES_M.length];
+          const ln = LAST_NAMES[(i * 7 + Math.floor(seededRandom(i * 23) * LAST_NAMES.length)) % LAST_NAMES.length];
+          const areaCodes = isPa ? ["215", "610", "484", "267", "717"] : ["305", "954", "786", "407", "813", "904", "561"];
+          const areaCode = areaCodes[i % areaCodes.length];
+          const line4 = String(1000 + Math.floor(seededRandom(i * 173) * 8999));
+          const streetNum = 100 + Math.floor(seededRandom(i * 29) * 8900);
+          const streetName = STREET_NAMES[(i * 5) % STREET_NAMES.length];
+          const streetSuffix = STREET_SUFFIXES[(i * 3) % STREET_SUFFIXES.length];
+          const loc = isPa ? PA_CITIES[i % PA_CITIES.length] : FL_CITIES[i % FL_CITIES.length];
+          doctors.push({
+            id: "DOC-" + String(i).padStart(3, "0"),
+            firstName: fn, lastName: ln, gender,
+            address: `${streetNum} ${streetName} ${streetSuffix}, ${loc.city}, ${loc.state} ${loc.zip}`,
+            phone: `${areaCode}-555-${line4}`, fax: `${areaCode}-556-${line4}`,
+            npi: String(1200000000 + i * 13791 + Math.floor(seededRandom(i * 41) * 900))
+          });
+        }
+
+        const patients = [];
+        const appointmentHistory = [];
+        const totalPatients = 105 + 250; // 355 pacientes
+
+        for (let i = 1; i <= totalPatients; i++) {
+          const isPa = i > Math.round(totalPatients * 0.82);
+          const loc = isPa
+            ? PA_CITIES[(i + Math.floor(seededRandom(i * 31) * PA_CITIES.length)) % PA_CITIES.length]
+            : FL_CITIES[(i + Math.floor(seededRandom(i * 37) * FL_CITIES.length)) % FL_CITIES.length];
+          const sexChoice = i % 23 === 0 ? "Unknown" : (i % 2 === 0 ? "Female" : "Male");
+          const fn = sexChoice === "Female"
+            ? FIRST_NAMES_F[(i * 7 + 2 + Math.floor(seededRandom(i * 53) * FIRST_NAMES_F.length)) % FIRST_NAMES_F.length]
+            : FIRST_NAMES_M[(i * 11 + 1 + Math.floor(seededRandom(i * 59) * FIRST_NAMES_M.length)) % FIRST_NAMES_M.length];
+          const ln = LAST_NAMES[(i * 13 + 3 + Math.floor(seededRandom(i * 61) * LAST_NAMES.length)) % LAST_NAMES.length];
+          const year = 1948 + Math.floor(seededRandom(i * 67) * 58);
+          const month = String((i % 12) + 1).padStart(2, "0");
+          const day = String((i % 27) + 1).padStart(2, "0");
+          const areaCodes = isPa ? ["267", "215", "610", "484"] : ["305", "786", "954", "407", "813", "904"];
+          const area = areaCodes[i % areaCodes.length];
+          const phoneNum = String(1000 + Math.floor(seededRandom(i * 211) * 8999));
+          const mrn = "MRN-" + String(100000 + i);
+          const refDoc = doctors[i % doctors.length];
+          const insurerName = INSURERS[i % INSURERS.length];
+          const hasInsurance = i % 4 !== 0;
+          const streetNum = 101 + Math.floor(seededRandom(i * 79) * 9800);
+          const streetName = STREET_NAMES[(i * 9) % STREET_NAMES.length];
+          const streetSuffix = STREET_SUFFIXES[(i * 5) % STREET_SUFFIXES.length];
+          const unitSuffix = i % 3 === 0 ? `, Apt ${100 + (i % 450)}` : "";
+
+          const items = [
+            { id: `EX-${i}-1`, modality: "Chest Xray (2 views)", status: "Signed", date: "2026-10-12", time: "09:30 AM", siteName: SITES[0].name, diagnosis: DIAGNOSES[i % DIAGNOSES.length], doctorId: refDoc.id, paymentType: hasInsurance ? "Insurance" : "Self Pay", notes: "Completed routine visit." },
+            { id: `EX-${i}-2`, modality: "MRI Lumbar Spine without contrast", status: "Order", date: "", time: "", siteName: "", diagnosis: DIAGNOSES[0], doctorId: refDoc.id, paymentType: hasInsurance ? "Insurance" : "Self Pay", notes: "Pending order awaiting scheduling." },
+            { id: `EX-${i}-3`, modality: "DEXA SCAN", status: "Schedule", date: "2026-12-22", time: "10:00 AM", siteName: SITES[2].name, diagnosis: DIAGNOSES[4], doctorId: refDoc.id, paymentType: "Insurance", notes: "Scheduled morning slot." },
+            { id: `EX-${i}-4`, modality: "CT Abdomen without contrast", status: "Cancelled", date: "2026-11-04", time: "02:00 PM", siteName: SITES[3].name, diagnosis: DIAGNOSES[1], doctorId: refDoc.id, paymentType: "Insurance", notes: "Cancelled by patient due to travel." }
+          ];
+
+          if (i <= 12) {
+            const patientName = `${fn} ${ln}`;
+            appointmentHistory.push({
+              id: `HIST-SEED-${i}-A`,
+              timestamp: `2026-12-0${Math.min(9, (i % 9) + 1)}T14:15:00.000Z`,
+              action: "Scheduled",
+              mrn,
+              patientName,
+              itemId: items[2].id,
+              modality: items[2].modality,
+              previousSlot: null,
+              newSlot: { date: items[2].date, time: items[2].time, siteName: items[2].siteName },
+              reason: "Initial appointment booked via simulator."
+            });
+          }
+
+          const docs = [
+            { id: `DOCU-${i}-1`, type: "Order", doctorName: `Dr. ${refDoc.firstName} ${refDoc.lastName}`, doctorAddress: refDoc.address, exams: [items[0].modality], diagnosis: items[0].diagnosis, insuranceInfo: hasInsurance ? `${insurerName} - POL-${500000 + i}` : "Self Pay" },
+            { id: `DOCU-${i}-2`, type: "Authorization", justification: `Medical necessity approved under ${insurerName} utilization review guidelines.`, approved: true, authNumber: String(1000000000 + i * 87654321).slice(0, 10) },
+            { id: `DOCU-${i}-3`, type: "Clinicals", priorProcedures: ["Office consultation with referring physician.", "Baseline clinical notes attached."] }
+          ];
+
+          patients.push({
+            mrn, firstName: fn, lastName: ln, dob: `${year}-${month}-${day}`, sex: sexChoice,
+            address: `${streetNum} ${streetName} ${streetSuffix}${unitSuffix}`, city: loc.city, state: loc.state, zip: loc.zip,
+            phone: `${area}-555-${phoneNum}`, email: `${fn.toLowerCase()}.${ln.toLowerCase()}${i}@example.org`,
+            insurance: { paymentType: hasInsurance ? "Insurance" : "Self Pay", insurerName: hasInsurance ? insurerName : "", policyNumber: hasInsurance ? `POL-${800000 + i}` : "", subscriberFirstName: fn, subscriberLastName: ln, subscriberDob: `${year}-${month}-${day}` },
+            priorDoctorIds: [refDoc.id], items, documents: docs
+          });
+        }
+
+        return { patients, doctors, bookedSlots: [], appointmentHistory };
+      }
+
+      function loadState() {
+        try {
+          const rawV8 = localStorage.getItem(STORAGE_KEY_V8);
+          if (rawV8) {
+            const parsed = JSON.parse(rawV8);
+            if (parsed && Array.isArray(parsed.patients) && Array.isArray(parsed.doctors)) {
+              if (!Array.isArray(parsed.bookedSlots)) parsed.bookedSlots = [];
+              if (!Array.isArray(parsed.appointmentHistory)) parsed.appointmentHistory = [];
+              return parsed;
+            }
+          }
+          for (const key of [STORAGE_KEY_V7, STORAGE_KEY_V6]) {
+            const raw = localStorage.getItem(key);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && Array.isArray(parsed.patients) && Array.isArray(parsed.doctors)) {
+                const migrated = {
+                  patients: parsed.patients,
+                  doctors: parsed.doctors,
+                  bookedSlots: Array.isArray(parsed.bookedSlots) ? parsed.bookedSlots : [],
+                  appointmentHistory: Array.isArray(parsed.appointmentHistory) ? parsed.appointmentHistory : []
+                };
+                saveState(migrated);
+                return migrated;
+              }
+            }
+          }
+        } catch (e) { console.error(e); }
+        const initial = generateInitialState();
+        saveState(initial);
+        return initial;
+      }
+
+      function saveState(st) {
+        try { localStorage.setItem(STORAGE_KEY_V8, JSON.stringify(st)); } catch (e) { console.error(e); }
+      }
+
+      let state = loadState();
+      let activePatientMrn = null;
+      let contextTarget = null;
+      let scheduleContext = null;
+
+      let historyFilters = {
+        action: "All",
+        query: "",
+        scope: "all"
+      };
+
+      function recordAppointmentHistory({ action, patient, itemId, modality, previousSlot, newSlot, reason }) {
+        if (!Array.isArray(state.appointmentHistory)) state.appointmentHistory = [];
+        const patientName = patient ? `${patient.firstName} ${patient.lastName}` : "Unknown Patient";
+        state.appointmentHistory.unshift({
+          id: "HIST-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          timestamp: new Date().toISOString(),
+          action,
+          mrn: patient ? patient.mrn : "",
+          patientName,
+          itemId: itemId || "",
+          modality: modality || "Imaging Exam",
+          previousSlot: previousSlot ? { date: previousSlot.date || "", time: previousSlot.time || "", siteName: previousSlot.siteName || "" } : null,
+          newSlot: newSlot ? { date: newSlot.date || "", time: newSlot.time || "", siteName: newSlot.siteName || "" } : null,
+          reason: reason || ""
+        });
+        updateHistoryCounterBadge();
+      }
+
+      function updateHistoryCounterBadge() {
+        const badge = document.getElementById("headerHistoryCount");
+        if (badge) badge.textContent = String((state.appointmentHistory || []).length);
+      }
+
+      function formatMinutesTo12h(totalMins) {
+        const h24 = Math.floor(totalMins / 60);
+        const mins = totalMins % 60;
+        const period = h24 >= 12 ? "PM" : "AM";
+        let h12 = h24 % 12;
+        if (h12 === 0) h12 = 12;
+        return `${String(h12).padStart(2, "0")}:${String(mins).padStart(2, "0")} ${period}`;
+      }
+
+      function formatLongDate(dateStr) {
+        if (!dateStr) return "";
+        const [y, m, d] = dateStr.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString("en-US", { weekday: "short", month: "2-digit", day: "2-digit", year: "numeric" });
+      }
+
+      function isSlotBooked(siteName, dateStr, timeStr, modality) {
+        return state.bookedSlots.some(b => b.siteName === siteName && b.date === dateStr && b.time === timeStr && b.modality === modality);
+      }
+
+      function getPatientByMrn(mrn) { return state.patients.find(p => p.mrn === mrn) || null; }
+      function getDoctorById(id) { return state.doctors.find(d => d.id === id) || null; }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const isDedicatedAccountTab = urlParams.get("tab") === "account" && !!urlParams.get("mrn");
+
+      function openPatientAccountInNewTab(mrn) {
+        const patient = getPatientByMrn(mrn);
+        if (!patient) return;
+        saveState(state);
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set("tab", "account");
+          url.searchParams.set("mrn", mrn);
+          const win = window.open(url.toString(), "_blank", "noopener");
+          if (!win) {
+            openPatientAccount(mrn);
+            showBannerMessage(`Opened ${patient.firstName} ${patient.lastName}'s account.`);
+          }
+        } catch (err) {
+          console.error(err);
+          openPatientAccount(mrn);
+        }
+      }
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === STORAGE_KEY_V8 || e.key === STORAGE_KEY_V7 || e.key === STORAGE_KEY_V6) {
+          state = loadState();
+          updateHistoryCounterBadge();
+          if (activePatientMrn) {
+            renderPatientAccount();
+            if (document.getElementById("patientDocumentsSection").style.display === "block") renderPatientDocuments();
+          }
+          if (document.getElementById("appointmentHistorySection").style.display === "block") {
+            renderAppointmentHistorySection();
+          }
+        }
+      });
+
+      const modalBackdrop = document.getElementById("appModal");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalBody = document.getElementById("modalBody");
+      const modalFooter = document.getElementById("modalFooter");
+
+      function openModal(title, bodyHtml, footerButtons = []) {
+        modalTitle.textContent = title;
+        modalBody.innerHTML = bodyHtml;
+        modalFooter.innerHTML = "";
+        footerButtons.forEach(btnCfg => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = btnCfg.className || "btn btn-subtle";
+          b.textContent = btnCfg.label;
+          b.addEventListener("click", btnCfg.onClick);
+          modalFooter.appendChild(b);
+        });
+        modalBackdrop.classList.add("open");
+      }
+
+      function closeModal() { modalBackdrop.classList.remove("open"); }
+      document.getElementById("modalCloseX").addEventListener("click", closeModal);
+      modalBackdrop.addEventListener("click", (e) => { if (e.target === modalBackdrop) closeModal(); });
+
+      function getFilteredHistoryEntries() {
+        const entries = Array.isArray(state.appointmentHistory) ? state.appointmentHistory : [];
+        const q = (historyFilters.query || "").trim().toLowerCase();
+        return entries.filter((entry) => {
+          if (historyFilters.action !== "All" && entry.action !== historyFilters.action) return false;
+          if (historyFilters.scope === "current" && activePatientMrn && entry.mrn !== activePatientMrn) return false;
+          if (q) {
+            const hay = `${entry.mrn || ""} ${entry.patientName || ""} ${entry.modality || ""} ${entry.reason || ""} ${formatSlotLabel(entry.previousSlot)} ${formatSlotLabel(entry.newSlot)}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function openAppointmentHistorySection(defaultScope) {
+        if (defaultScope === "current" && activePatientMrn) {
+          historyFilters.scope = "current";
+        } else if (!activePatientMrn) {
+          historyFilters.scope = "all";
+        }
+        const section = document.getElementById("appointmentHistorySection");
+        section.style.display = "block";
+        renderAppointmentHistorySection();
+        section.scrollIntoView({ behavior: "smooth" });
+      }
+
+      function renderAppointmentHistorySection() {
+        const body = document.getElementById("appointmentHistoryBody");
+        if (!body) return;
+
+        const filtered = getFilteredHistoryEntries();
+        const scopeControlHtml = activePatientMrn
+          ? `
+            <div class="field" style="min-width: 190px;">
+              <label for="historyScopeSelect">Scope</label>
+              <select id="historyScopeSelect">
+                <option value="all" ${historyFilters.scope === "all" ? "selected" : ""}>All Patients</option>
+                <option value="current" ${historyFilters.scope === "current" ? "selected" : ""}>Current Patient (${escapeHtml(activePatientMrn)})</option>
+              </select>
+            </div>
+          `
+          : "";
+
+        const rowsHtml = filtered.length
+          ? filtered.map((entry) => `
+              <tr>
+                <td style="white-space:nowrap;">${escapeHtml(formatTimestamp(entry.timestamp))}</td>
+                <td><span class="status-pill status-${escapeHtml(entry.action)}">${escapeHtml(entry.action)}</span></td>
+                <td>
+                  <strong>${escapeHtml(entry.patientName || "—")}</strong>
+                  <div class="muted">${escapeHtml(entry.mrn || "")}</div>
+                </td>
+                <td>${escapeHtml(entry.modality || "—")}</td>
+                <td class="slot-change-cell">
+                  <span>${escapeHtml(formatSlotLabel(entry.previousSlot))}</span>
+                  <span class="slot-arrow">→</span>
+                  <span>${escapeHtml(formatSlotLabel(entry.newSlot))}</span>
+                </td>
+                <td>${escapeHtml(entry.reason || "—")}</td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="6" class="muted">No appointment history entries match the current filters.</td></tr>`;
+
+        body.innerHTML = `
+          <div class="history-toolbar">
+            <div class="history-filters">
+              <div class="field" style="min-width: 170px;">
+                <label for="historyActionFilter">Action Type</label>
+                <select id="historyActionFilter">
+                  <option value="All" ${historyFilters.action === "All" ? "selected" : ""}>All</option>
+                  <option value="Scheduled" ${historyFilters.action === "Scheduled" ? "selected" : ""}>Scheduled</option>
+                  <option value="Rescheduled" ${historyFilters.action === "Rescheduled" ? "selected" : ""}>Rescheduled</option>
+                  <option value="Cancelled" ${historyFilters.action === "Cancelled" ? "selected" : ""}>Cancelled</option>
+                  <option value="Confirmed" ${historyFilters.action === "Confirmed" ? "selected" : ""}>Confirmed</option>
+                </select>
+              </div>
+              ${scopeControlHtml}
+              <div class="field" style="flex: 1 1 220px;">
+                <label for="historySearchInput">Search Patient / MRN / Exam / Reason</label>
+                <input type="text" id="historySearchInput" value="${escapeHtml(historyFilters.query)}" placeholder="e.g., MRN-100001, DEXA, travel..." />
+              </div>
+            </div>
+            <div class="muted">Showing <strong>${filtered.length}</strong> of <strong>${(state.appointmentHistory || []).length}</strong> events</div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Action</th>
+                  <th>Patient</th>
+                  <th>Exam / Modality</th>
+                  <th>Previous Slot → New Slot</th>
+                  <th>Reason / Notes</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        `;
+
+        document.getElementById("historyActionFilter")?.addEventListener("change", (e) => {
+          historyFilters.action = e.target.value;
+          renderAppointmentHistorySection();
+        });
+        document.getElementById("historyScopeSelect")?.addEventListener("change", (e) => {
+          historyFilters.scope = e.target.value;
+          renderAppointmentHistorySection();
+        });
+        document.getElementById("historySearchInput")?.addEventListener("input", (e) => {
+          historyFilters.query = e.target.value;
+          renderAppointmentHistorySection();
+        });
+      }
+
+      function exportHistoryToCsv() {
+        const rows = getFilteredHistoryEntries();
+        const header = ["Timestamp", "Action", "MRN", "Patient Name", "Modality", "Previous Slot", "New Slot", "Reason / Notes"];
+        const csvLines = [header.join(",")];
+        rows.forEach((r) => {
+          const vals = [
+            formatTimestamp(r.timestamp), r.action || "", r.mrn || "", r.patientName || "",
+            r.modality || "", formatSlotLabel(r.previousSlot), formatSlotLabel(r.newSlot), r.reason || ""
+          ].map((v) => `"${String(v).replace(/"/g, '""')}"`);
+          csvLines.push(vals.join(","));
+        });
+        const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `appointment-history-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showBannerMessage(`Exported ${rows.length} appointment history entries to CSV.`);
+      }
+
+      document.getElementById("headerAppointmentHistoryBtn").addEventListener("click", () => openAppointmentHistorySection("all"));
+      document.getElementById("closeHistoryBtn").addEventListener("click", () => {
+        document.getElementById("appointmentHistorySection").style.display = "none";
+      });
+      document.getElementById("exportHistoryCsvBtn").addEventListener("click", exportHistoryToCsv);
+
+      function performPatientSearch() {
+        const fn = document.getElementById("searchFirstName").value.trim().toLowerCase();
+        const ln = document.getElementById("searchLastName").value.trim().toLowerCase();
+        const dob = document.getElementById("searchDob").value.trim();
+        const phone = document.getElementById("searchPhone").value.trim().toLowerCase();
+        const mrn = document.getElementById("searchMrn").value.trim().toLowerCase();
+
+        const resultsArea = document.getElementById("searchResultsArea");
+        if (!fn && !ln && !dob && !phone && !mrn) {
+          resultsArea.style.display = "none";
+          resultsArea.innerHTML = "";
+          return;
+        }
+
+        const matches = state.patients.filter(p => {
+          if (fn && !p.firstName.toLowerCase().includes(fn)) return false;
+          if (ln && !p.lastName.toLowerCase().includes(ln)) return false;
+          if (dob && p.dob !== dob) return false;
+          if (phone && !p.phone.toLowerCase().includes(phone)) return false;
+          if (mrn && !p.mrn.toLowerCase().includes(mrn)) return false;
+          return true;
+        });
+
+        resultsArea.style.display = "block";
+        if (!matches.length) {
+          resultsArea.innerHTML = `<p class="muted">No matching patient accounts found.</p>`;
+          return;
+        }
+
+        resultsArea.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>MRN</th><th>Patient Name</th><th>DOB</th><th>Phone</th><th>Address</th></tr></thead>
+              <tbody id="searchResultsTbody">${matches.map(p => `
+                <tr class="clickable-row" data-mrn="${escapeHtml(p.mrn)}" title="Click to open patient account in a new tab">
+                  <td><strong>${escapeHtml(p.mrn)}</strong></td>
+                  <td>${escapeHtml(p.firstName)} ${escapeHtml(p.lastName)}</td>
+                  <td>${escapeHtml(p.dob)}</td>
+                  <td>${escapeHtml(p.phone)}</td>
+                  <td>${escapeHtml(p.address)}, ${escapeHtml(p.city)}, ${escapeHtml(p.state)} ${escapeHtml(p.zip)}</td>
+                </tr>
+              `).join("")}</tbody>
+            </table>
+          </div>
+        `;
+
+        document.querySelectorAll("#searchResultsTbody tr").forEach(tr => {
+          tr.addEventListener("click", () => openPatientAccountInNewTab(tr.getAttribute("data-mrn")));
+        });
+      }
+
+      document.getElementById("runSearchBtn").addEventListener("click", performPatientSearch);
+      ["searchFirstName", "searchLastName", "searchDob", "searchPhone", "searchMrn"].forEach(id => {
+        document.getElementById(id).addEventListener("input", performPatientSearch);
+      });
+      document.getElementById("clearSearchBtn").addEventListener("click", () => {
+        ["searchFirstName", "searchLastName", "searchDob", "searchPhone", "searchMrn"].forEach(id => { document.getElementById(id).value = ""; });
+        performPatientSearch();
+      });
+
+      function openPatientAccount(mrn) {
+        const patient = getPatientByMrn(mrn);
+        if (!patient) return;
+        activePatientMrn = mrn;
+        document.title = `${patient.firstName} ${patient.lastName} (${patient.mrn}) — Scheduling Practice Simulator`;
+        document.getElementById("patientAccountSection").style.display = "block";
+        renderPatientAccount();
+        if (document.getElementById("appointmentHistorySection").style.display === "block") {
+          renderAppointmentHistorySection();
+        }
+      }
+
+      function closePatientAccount() {
+        activePatientMrn = null;
+        document.getElementById("patientAccountSection").style.display = "none";
+        document.getElementById("patientDocumentsSection").style.display = "none";
+        if (isDedicatedAccountTab) window.close();
+      }
+
+      document.getElementById("closeAccountBtn").addEventListener("click", closePatientAccount);
+      document.getElementById("closeDocumentsBtn").addEventListener("click", () => { document.getElementById("patientDocumentsSection").style.display = "none"; });
+
+      function sortHistoryItems(items) {
+        return [...items].sort((a, b) => {
+          if (!a.date && b.date) return -1;
+          if (a.date && !b.date) return 1;
+          if (!a.date && !b.date) return 0;
+          return b.date.localeCompare(a.date);
+        });
+      }
+
+      function renderPatientAccount() {
+        const patient = getPatientByMrn(activePatientMrn);
+        if (!patient) return;
+
+        const rows = sortHistoryItems(patient.items || []).map(it => `
+          <tr class="clickable-row exam-history-row" data-item-id="${escapeHtml(it.id)}" data-status="${escapeHtml(it.status)}" title="Right-click for exam actions">
+            <td><strong>${escapeHtml(it.modality)}</strong></td>
+            <td><span class="status-pill status-${escapeHtml(it.status)}">${escapeHtml(it.status)}</span></td>
+            <td>${it.date ? `${escapeHtml(it.date)}${it.time ? ` (${escapeHtml(it.time)})` : ""}` : "No Date Assigned"}</td>
+            <td>${escapeHtml(it.siteName || "—")}</td>
+            <td>${escapeHtml(it.diagnosis || "—")}</td>
+          </tr>
+        `).join("");
+
+        document.getElementById("patientAccountBody").innerHTML = `
+          <div class="account-banner">
+            <div class="account-identity">
+              <h3>${escapeHtml(patient.firstName)} ${escapeHtml(patient.lastName)}</h3>
+              <span class="mrn-chip">${escapeHtml(patient.mrn)}</span>
+              <span class="muted">DOB: ${escapeHtml(patient.dob)} • Phone: ${escapeHtml(patient.phone)}</span>
+            </div>
+            <div class="actions-row">
+              <button type="button" class="btn btn-primary" id="acctScheduleNewExamBtn">Schedule New Exam</button>
+              <button type="button" class="btn btn-outline" id="acctEditContactBtn">Edit Contact Info</button>
+              <button type="button" class="btn btn-outline" id="acctAppointmentHistoryBtn">Appointment History</button>
+              <button type="button" class="btn btn-yellow" id="acctAttachmentsBtn">Attachments</button>
+            </div>
+          </div>
+          <h3 style="margin:0 0 8px;color:var(--blue-900);font-size:1rem;">Exam History &amp; Orders <span class="muted" style="font-weight:400;">(Right-click an exam for options)</span></h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Exam</th><th>Status</th><th>Date / Time</th><th>Site</th><th>Reason / Diagnosis</th></tr></thead>
+              <tbody>${rows || `<tr><td colspan="5" class="muted">No exam records on file.</td></tr>`}</tbody>
+            </table>
+          </div>
+        `;
+
+        document.getElementById("acctScheduleNewExamBtn").addEventListener("click", () => openScheduleSection({ mode: "new", patientMrn: patient.mrn }));
+        document.getElementById("acctEditContactBtn").addEventListener("click", () => openEditContactModal(patient));
+        document.getElementById("acctAppointmentHistoryBtn").addEventListener("click", () => openAppointmentHistorySection("current"));
+        document.getElementById("acctAttachmentsBtn").addEventListener("click", () => openPatientDocuments(patient.mrn));
+
+        document.querySelectorAll(".exam-history-row").forEach(tr => {
+          tr.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+            showContextMenu(e.clientX, e.clientY, patient.mrn, tr.getAttribute("data-item-id"), tr.getAttribute("data-status"));
+          });
+        });
+      }
+
+      function openEditContactModal(patient) {
+        openModal("Edit Contact Info", `
+          <div class="grid-2">
+            <div class="field"><label>First Name(s)</label><input type="text" id="editFn" value="${escapeHtml(patient.firstName)}" /></div>
+            <div class="field"><label>Last Name</label><input type="text" id="editLn" value="${escapeHtml(patient.lastName)}" /></div>
+            <div class="field"><label>Phone Number</label><input type="text" id="editPhone" value="${escapeHtml(patient.phone)}" /></div>
+            <div class="field"><label>Email</label><input type="email" id="editEmail" value="${escapeHtml(patient.email)}" /></div>
+            <div class="field" style="grid-column:1/-1;"><label>Street Address</label><input type="text" id="editAddr" value="${escapeHtml(patient.address)}" /></div>
+            <div class="field"><label>City</label><input type="text" id="editCity" value="${escapeHtml(patient.city)}" /></div>
+            <div class="field"><label>State</label><input type="text" id="editState" value="${escapeHtml(patient.state)}" /></div>
+            <div class="field"><label>ZIP Code</label><input type="text" id="editZip" value="${escapeHtml(patient.zip)}" /></div>
+          </div>
+        `, [
+          { label: "Cancel", className: "btn btn-subtle", onClick: closeModal },
+          { label: "Save Changes", className: "btn btn-primary", onClick: () => {
+            patient.firstName = document.getElementById("editFn").value.trim() || patient.firstName;
+            patient.lastName = document.getElementById("editLn").value.trim() || patient.lastName;
+            patient.phone = document.getElementById("editPhone").value.trim() || patient.phone;
+            patient.email = document.getElementById("editEmail").value.trim() || patient.email;
+            patient.address = document.getElementById("editAddr").value.trim() || patient.address;
+            patient.city = document.getElementById("editCity").value.trim() || patient.city;
+            patient.state = document.getElementById("editState").value.trim() || patient.state;
+            patient.zip = document.getElementById("editZip").value.trim() || patient.zip;
+            saveState(state); closeModal(); renderPatientAccount();
+          } }
+        ]);
+      }
+
+      const ctxMenu = document.getElementById("examContextMenu");
+
+      function getContextActionsForStatus(status) {
+        const normalized = String(status || "").trim();
+        if (normalized === "Order") return [{ label: "View/Edit", action: "view_edit" }, { label: "Schedule", action: "schedule_order" }];
+        if (normalized === "Schedule") return [
+          { label: "View/Edit", action: "view_edit" },
+          { label: "Cancel", action: "cancel" },
+          { label: "Reschedule", action: "reschedule" },
+          { label: "Confirmation", action: "confirm" }
+        ];
+        if (normalized === "Cancel" || normalized === "Cancelled") return [{ label: "View/Edit", action: "view_edit" }, { label: "Reschedule", action: "reschedule" }];
+        return [{ label: "View/Edit", action: "view_edit" }];
+      }
+
+      function executeContextAction(actionKey, mrn, itemId) {
+        const patient = getPatientByMrn(mrn);
+        if (!patient) return;
+        const item = (patient.items || []).find(it => it.id === itemId);
+        if (!item) return;
+
+        if (actionKey === "view_edit") return openViewEditExamModal(patient, item);
+        if (actionKey === "schedule_order") return openScheduleSection({ mode: "new", patientMrn: mrn, itemId });
+
+        if (actionKey === "reschedule" || actionKey === "cancel") {
+          const isRes = actionKey === "reschedule";
+          openModal(isRes ? "Reschedule Reason" : "Cancel Appointment Reason", `
+            <div class="field"><label for="reasonInput">Reason</label><textarea id="reasonInput"></textarea></div>
+            <div id="modalValidationMsg" class="muted" style="color:var(--red-700);margin-top:6px;"></div>
+          `, [
+            { label: "Cancel", className: "btn btn-subtle", onClick: closeModal },
+            { label: "Continue", className: isRes ? "btn btn-primary" : "btn btn-danger", onClick: () => {
+              const reason = document.getElementById("reasonInput").value.trim();
+              if (!reason) { document.getElementById("modalValidationMsg").textContent = "Please enter a reason."; return; }
+              closeModal();
+              openScheduleSection({ mode: actionKey, patientMrn: mrn, itemId, reason });
+            } }
+          ]);
+          return;
+        }
+
+        if (actionKey === "confirm") openScheduleSection({ mode: "confirm", patientMrn: mrn, itemId });
+      }
+
+      function openViewEditExamModal(patient, item) {
+        const refDoc = getDoctorById(item.doctorId);
+        const docLabel = refDoc ? `Dr. ${refDoc.firstName} ${refDoc.lastName} (NPI: ${refDoc.npi})` : "—";
+        const prevSnapshot = { status: item.status, date: item.date || "", time: item.time || "", siteName: item.siteName || "", modality: item.modality };
+        openModal(`Exam Details — ${item.modality}`, `
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div class="field"><label>Exam / Modality</label><input type="text" id="veModality" value="${escapeHtml(item.modality)}" /></div>
+            <div class="field"><label>Status</label>
+              <select id="veStatus">
+                <option value="Order" ${item.status === "Order" ? "selected" : ""}>Order</option>
+                <option value="Schedule" ${item.status === "Schedule" ? "selected" : ""}>Schedule</option>
+                <option value="Cancelled" ${item.status === "Cancelled" ? "selected" : ""}>Cancelled</option>
+                <option value="Signed" ${item.status === "Signed" ? "selected" : ""}>Signed</option>
+              </select>
+            </div>
+            <div class="field"><label>Date</label><input type="date" id="veDate" value="${escapeHtml(item.date || "")}" /></div>
+            <div class="field"><label>Time</label><input type="text" id="veTime" value="${escapeHtml(item.time || "")}" /></div>
+            <div class="field"><label>Site</label><input type="text" id="veSite" value="${escapeHtml(item.siteName || "")}" /></div>
+            <div class="field"><label>Payment Type</label>
+              <select id="vePayment">
+                <option value="Insurance" ${item.paymentType === "Insurance" ? "selected" : ""}>Insurance</option>
+                <option value="Self Pay" ${item.paymentType === "Self Pay" ? "selected" : ""}>Self Pay</option>
+              </select>
+            </div>
+            <div class="field" style="grid-column:1/-1;"><label>Reason / Diagnosis</label><input type="text" id="veDiagnosis" value="${escapeHtml(item.diagnosis || "")}" /></div>
+            <div class="field" style="grid-column:1/-1;"><label>Referring Physician</label><input type="text" value="${escapeHtml(docLabel)}" readonly /></div>
+            <div class="field" style="grid-column:1/-1;"><label>Notes</label><textarea id="veNotes">${escapeHtml(item.notes || "")}</textarea></div>
+          </div>
+        `, [
+          { label: "Close", className: "btn btn-subtle", onClick: closeModal },
+          { label: "Save Changes", className: "btn btn-primary", onClick: () => {
+            const nextModality = document.getElementById("veModality").value.trim() || item.modality;
+            const nextStatus = document.getElementById("veStatus").value;
+            const nextDate = document.getElementById("veDate").value.trim();
+            const nextTime = document.getElementById("veTime").value.trim();
+            const nextSite = document.getElementById("veSite").value.trim();
+            const nextNotes = document.getElementById("veNotes").value.trim();
+
+            item.modality = nextModality; item.status = nextStatus; item.date = nextDate; item.time = nextTime;
+            item.siteName = nextSite; item.paymentType = document.getElementById("vePayment").value;
+            item.diagnosis = document.getElementById("veDiagnosis").value.trim(); item.notes = nextNotes;
+
+            const statusChanged = prevSnapshot.status !== nextStatus;
+            const slotChanged = prevSnapshot.date !== nextDate || prevSnapshot.time !== nextTime || prevSnapshot.siteName !== nextSite;
+            if (statusChanged || slotChanged) {
+              let histAction = "Rescheduled";
+              if (nextStatus === "Cancelled") histAction = "Cancelled";
+              else if (prevSnapshot.status === "Order" && nextStatus === "Schedule") histAction = "Scheduled";
+              else if (!slotChanged && nextStatus === "Schedule") histAction = "Confirmed";
+              recordAppointmentHistory({
+                action: histAction, patient, itemId: item.id, modality: nextModality,
+                previousSlot: { date: prevSnapshot.date, time: prevSnapshot.time, siteName: prevSnapshot.siteName },
+                newSlot: { date: nextDate, time: nextTime, siteName: nextSite },
+                reason: nextNotes || `Updated via View/Edit (${prevSnapshot.status} → ${nextStatus})`
+              });
+            }
+
+            saveState(state); closeModal(); renderPatientAccount();
+            if (document.getElementById("appointmentHistorySection").style.display === "block") renderAppointmentHistorySection();
+          } }
+        ]);
+      }
+
+      function showContextMenu(x, y, mrn, itemId, status) {
+        contextTarget = { mrn, itemId, status };
+        const actions = getContextActionsForStatus(status);
+        ctxMenu.innerHTML = actions.map(act => `<button type="button" data-ctx-action="${act.action}">${act.label}</button>`).join("");
+        ctxMenu.querySelectorAll("button[data-ctx-action]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const actKey = btn.getAttribute("data-ctx-action");
+            ctxMenu.style.display = "none";
+            if (contextTarget) executeContextAction(actKey, contextTarget.mrn, contextTarget.itemId);
+          });
+        });
+        ctxMenu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - 225))}px`;
+        ctxMenu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - actions.length * 40 - 20))}px`;
+        ctxMenu.style.display = "block";
+      }
+
+      document.addEventListener("click", (e) => { if (!ctxMenu.contains(e.target)) ctxMenu.style.display = "none"; });
+
+      let selectedDocId = null;
+
+      function openPatientDocuments(mrn) {
+        const patient = getPatientByMrn(mrn);
+        if (!patient) return;
+        activePatientMrn = mrn;
+        selectedDocId = (patient.documents && patient.documents[0]) ? patient.documents[0].id : null;
+        document.getElementById("patientDocumentsSection").style.display = "block";
+        renderPatientDocuments();
+      }
+
+      function renderPatientDocuments() {
+        const patient = getPatientByMrn(activePatientMrn);
+        if (!patient) return;
+        const docs = patient.documents || [];
+        const activeDoc = docs.find(d => d.id === selectedDocId) || docs[0] || null;
+        const listHtml = docs.length
+          ? docs.map(d => `<div class="doc-list-item ${activeDoc && d.id === activeDoc.id ? "active" : ""}" data-doc-id="${escapeHtml(d.id)}"><strong>${escapeHtml(d.type)}</strong> <span class="muted">(${escapeHtml(d.id)})</span></div>`).join("")
+          : `<p class="muted">No documents attached.</p>`;
+        let detailHtml = `<p class="muted">Select a document.</p>`;
+        if (activeDoc) {
+          if (activeDoc.type === "Order") detailHtml = `<h4 style="margin-top:0;color:var(--blue-900);">Order</h4><p><strong>Physician:</strong> ${escapeHtml(activeDoc.doctorName)}</p><p><strong>Address:</strong> ${escapeHtml(activeDoc.doctorAddress)}</p><p><strong>Exams:</strong> ${escapeHtml((activeDoc.exams || []).join(", "))}</p><p><strong>Diagnosis:</strong> ${escapeHtml(activeDoc.diagnosis)}</p>`;
+          else if (activeDoc.type === "Authorization") detailHtml = `<h4 style="margin-top:0;color:var(--blue-900);">Authorization</h4><p><strong>Number:</strong> ${escapeHtml(activeDoc.authNumber)}</p><p><strong>Justification:</strong> ${escapeHtml(activeDoc.justification)}</p>`;
+          else detailHtml = `<h4 style="margin-top:0;color:var(--blue-900);">Clinicals</h4><ul>${(activeDoc.priorProcedures || []).map(p => `<li>${escapeHtml(p)}</li>`).join("")}</ul>`;
+        }
+        document.getElementById("patientDocumentsBody").innerHTML = `<div class="grid-2"><div>${listHtml}</div><div class="doc-detail-panel">${detailHtml}</div></div>`;
+        document.querySelectorAll(".doc-list-item").forEach(el => {
+          el.addEventListener("click", () => { selectedDocId = el.getAttribute("data-doc-id"); renderPatientDocuments(); });
+        });
+      }
+
+      document.getElementById("addDocumentBtn").addEventListener("click", () => {
+        if (!activePatientMrn) return;
+        const patient = getPatientByMrn(activePatientMrn);
+        if (!patient) return;
+        openModal("Add Document", `
+          <div class="field"><label for="docTypeSelect">Type</label><select id="docTypeSelect"><option value="Order">Order</option><option value="Authorization">Authorization</option><option value="Clinicals">Clinicals</option></select></div>
+        `, [
+          { label: "Cancel", className: "btn btn-subtle", onClick: closeModal },
+          { label: "Next", className: "btn btn-primary", onClick: () => { const t = document.getElementById("docTypeSelect").value; closeModal(); openAddDocumentFieldsModal(patient, t); } }
+        ]);
+      });
+
+      function openAddDocumentFieldsModal(patient, docType) {
+        openModal(`New ${docType}`, `<div class="field"><label>Details</label><textarea id="docDetailsInput"></textarea></div>`, [
+          { label: "Cancel", className: "btn btn-subtle", onClick: closeModal },
+          { label: "Save", className: "btn btn-primary", onClick: () => {
+            const txt = document.getElementById("docDetailsInput").value.trim() || "Recorded.";
+            const newDoc = docType === "Order"
+              ? { id: "DOCU-" + Date.now(), type: "Order", doctorName: "Referring Physician", doctorAddress: "Office on File", exams: [MODALITIES[0]], diagnosis: txt }
+              : docType === "Authorization"
+                ? { id: "DOCU-" + Date.now(), type: "Authorization", authNumber: "1234567890", approved: true, justification: txt }
+                : { id: "DOCU-" + Date.now(), type: "Clinicals", priorProcedures: [txt] };
+            patient.documents.unshift(newDoc); selectedDocId = newDoc.id; saveState(state); closeModal(); renderPatientDocuments();
+          } }
+        ]);
+      }
+
+      document.getElementById("openNewAppointmentBtn").addEventListener("click", () => openScheduleSection({ mode: "new", patientMrn: null }));
+      document.getElementById("closeScheduleBtn").addEventListener("click", () => { document.getElementById("scheduleAppointmentSection").style.display = "none"; scheduleContext = null; });
+
+      function captureScheduleFormDraft() {
+        if (!scheduleContext) return;
+        const readVal = (id) => { const el = document.getElementById(id); return el ? el.value : undefined; };
+        const prevDraft = scheduleContext.draft || {};
+        const pick = (id, fallback) => { const v = readVal(id); return v !== undefined ? v : fallback; };
+
+        scheduleContext.draft = {
+          firstName: pick("schedFirstName", prevDraft.firstName ?? ""),
+          lastName: pick("schedLastName", prevDraft.lastName ?? ""),
+          dob: pick("schedDob", prevDraft.dob ?? ""),
+          sex: pick("schedSex", prevDraft.sex ?? "Male"),
+          mrn: pick("schedMrn", prevDraft.mrn ?? ""),
+          address: pick("schedAddress", prevDraft.address ?? ""),
+          city: pick("schedCity", prevDraft.city ?? "Orlando"),
+          state: pick("schedState", prevDraft.state ?? "FL"),
+          zip: pick("schedZip", prevDraft.zip ?? "32807"),
+          phone: pick("schedPhone", prevDraft.phone ?? ""),
+          email: pick("schedEmail", prevDraft.email ?? ""),
+          diagnosis: pick("schedDiagnosis", prevDraft.diagnosis ?? ""),
+          paymentType: pick("schedPaymentType", prevDraft.paymentType ?? "Insurance"),
+          insName: pick("insName", prevDraft.insName ?? ""),
+          insPolicy: pick("insPolicy", prevDraft.insPolicy ?? ""),
+          insSubDob: pick("insSubDob", prevDraft.insSubDob ?? ""),
+          insSubFirstName: pick("insSubFirstName", prevDraft.insSubFirstName ?? ""),
+          insSubLastName: pick("insSubLastName", prevDraft.insSubLastName ?? ""),
+          notes: pick("schedNotes", prevDraft.notes ?? ""),
+          filterRegion: pick("filterRegion", prevDraft.filterRegion ?? "All Regions"),
+          filterSite: pick("filterSite", prevDraft.filterSite ?? ""),
+          rangeStartDate: pick("rangeStartDate", prevDraft.rangeStartDate ?? "2026-12-23"),
+          rangeEndDate: pick("rangeEndDate", prevDraft.rangeEndDate ?? "2026-12-31"),
+          timeStartSelect: pick("timeStartSelect", prevDraft.timeStartSelect ?? String(7 * 60)),
+          timeEndSelect: pick("timeEndSelect", prevDraft.timeEndSelect ?? String(22 * 60))
+        };
+      }
+
+      function openScheduleSection(cfg) {
+        const existingPatient = cfg.patientMrn ? getPatientByMrn(cfg.patientMrn) : null;
+        const targetItem = (existingPatient && cfg.itemId) ? existingPatient.items.find(it => it.id === cfg.itemId) : null;
+        const priorDocs = (existingPatient && Array.isArray(existingPatient.priorDoctorIds))
+          ? state.doctors.filter(d => existingPatient.priorDoctorIds.includes(d.id))
+          : [];
+        const candidateDoctorId = (targetItem && targetItem.doctorId) || (priorDocs[0] && priorDocs[0].id) || (state.doctors[0] && state.doctors[0].id) || "";
+        const defaultDoctorId = (priorDocs.length && !priorDocs.some(d => d.id === candidateDoctorId))
+          ? priorDocs[0].id
+          : candidateDoctorId;
+        const initialExams = targetItem ? [targetItem.modality] : [MODALITIES[0]];
+        const initialExamSlots = initialExams.map(() => {
+          if (cfg.mode === "reschedule" && targetItem && targetItem.date && targetItem.time && targetItem.siteName) {
+            return { siteName: targetItem.siteName, date: targetItem.date, time: targetItem.time };
+          }
+          return null;
+        });
+
+        const existingScreening = (targetItem && targetItem.screeningAnswers)
+          ? { ...getDefaultScreeningAnswers(), ...targetItem.screeningAnswers }
+          : getDefaultScreeningAnswers();
+
+        scheduleContext = {
+          mode: cfg.mode || "new",
+          patientMrn: cfg.patientMrn || null,
+          itemId: cfg.itemId || null,
+          reason: cfg.reason || "",
+          rescheduleUnlocked: cfg.mode === "new" || cfg.mode === "reschedule",
+          examSlots: initialExamSlots,
+          activeExamSlotIndex: 0,
+          selectedDoctorId: defaultDoctorId,
+          extraDoctorIds: [],
+          examSelections: initialExams,
+          screeningAnswers: existingScreening,
+          prepReviewed: false,
+          weightLbs: "",
+          sortBy: "zip",
+          availTab: "details",
+          closestZip: (existingPatient && existingPatient.zip) || "32807",
+          draft: null
+        };
+
+        const titleMap = { new: "Schedule Appointment", reschedule: "Reschedule Appointment", cancel: "Cancel Appointment", confirm: "Confirm Appointment" };
+        document.getElementById("scheduleSectionTitle").textContent = titleMap[scheduleContext.mode] || "Schedule Appointment";
+        document.getElementById("scheduleAppointmentSection").style.display = "block";
+        renderScheduleForm(existingPatient, targetItem);
+        document.getElementById("scheduleAppointmentSection").scrollIntoView({ behavior: "smooth" });
+      }
+
+      function renderScreeningQuestionsHtml() {
+        const reqCats = getRequiredScreeningCategories(scheduleContext.examSelections);
+        if (!reqCats.length) return `<div class="screening-notice">No screening questions are required for the selected exam(s).</div>`;
+
+        const ans = scheduleContext.screeningAnswers || getDefaultScreeningAnswers();
+        const esc = (v) => escapeHtml(v || "");
+        const renderSelect = (id, cat, field, label, options, value) => `
+          <div class="field">
+            <label for="${id}">${label} *</label>
+            <select id="${id}" data-scr-cat="${cat}" data-scr-field="${field}">
+              <option value="">-- Select --</option>
+              ${options.map(opt => `<option value="${esc(opt)}" ${value === opt ? "selected" : ""}>${opt}</option>`).join("")}
+            </select>
+          </div>
+        `;
+        const renderConditionalText = (show, id, cat, field, label, placeholder, value) => {
+          if (!show) return "";
+          return `
+            <div class="field" style="grid-column: 1 / -1;">
+              <label for="${id}">${label} *</label>
+              <input type="text" id="${id}" data-scr-cat="${cat}" data-scr-field="${field}" value="${esc(value)}" placeholder="${esc(placeholder)}" />
+            </div>
+          `;
+        };
+
+        const blocks = [];
+        if (reqCats.includes("breast")) {
+          const b = { ...getDefaultScreeningAnswers().breast, ...(ans.breast || {}) };
+          blocks.push(`
+            <div class="screening-group">
+              <div class="screening-group-title"><span>Breast Screening Form</span><span class="screening-badge">Required</span></div>
+              <div class="grid-2">
+                ${renderSelect("scrBreastExamType", "breast", "examType", "Is this exam for a Screening or Diagnostic Mammogram", ["Screening", "Diagnostic", "Other exam"], b.examType)}
+                ${renderSelect("scrBreastCancer", "breast", "breastCancerLast5Years", "Have you had breast cancer in the last 5 years?", ["Yes", "No", "Unknown"], b.breastCancerLast5Years)}
+                ${renderSelect("scrBreastImplants", "breast", "breastImplants", "Do you have breast Implants?", ["Yes", "No"], b.breastImplants)}
+                ${renderSelect("scrBreastPrior", "breast", "priorBreastImaging", "Have you had any breast imaging before?", ["Yes", "No", "Unknown"], b.priorBreastImaging)}
+                ${renderConditionalText(b.priorBreastImaging === "Yes", "scrBreastPriorDetails", "breast", "priorImagingDetails", 'If "Yes", were the images at Akumin or Elsewhere... write the date of priors', "e.g., Akumin or Elsewhere - MM/DD/YYYY", b.priorImagingDetails)}
+              </div>
+            </div>
+          `);
+        }
+        if (reqCats.includes("ct")) {
+          const c = { ...getDefaultScreeningAnswers().ct, ...(ans.ct || {}) };
+          blocks.push(`
+            <div class="screening-group">
+              <div class="screening-group-title"><span>CT Screening Form</span><span class="screening-badge">Required</span></div>
+              <div class="grid-2">
+                ${renderSelect("scrCtAge", "ct", "patientAge", "Patient Age", ["5 or more without contrast", "13 or more with contrast"], c.patientAge)}
+                ${renderSelect("scrCtMobility", "ct", "mobilityIssues", "Do you have mobility issues?", ["Yes", "No", "Unknown"], c.mobilityIssues)}
+                ${renderSelect("scrCtCcta", "ct", "ccta", "Is this exam for a CCTA?", ["Yes", "No"], c.ccta)}
+                ${renderSelect("scrCtLowDose", "ct", "lowDoseCt", "Is this exam for a Low Dose CT?", ["Yes", "No"], c.lowDoseCt)}
+                ${renderSelect("scrCtContrast", "ct", "withOrWithWithoutContrast", "Is this exam with or with/without contrast?", ["Yes", "No"], c.withOrWithWithoutContrast)}
+                ${renderSelect("scrCtPrev", "ct", "previousCtWithContrast", "Have you had any previous CT with contrast?", ["Yes", "No", "Unknown"], c.previousCtWithContrast)}
+                ${renderSelect("scrCtReaction", "ct", "contrastAllergyReaction", "Did you have any allergic reaction to the contrast?", ["Yes", "No", "Unknown"], c.contrastAllergyReaction)}
+                <div class="field"><label for="scrCtWeight">Weight *</label><input type="text" id="scrCtWeight" data-scr-cat="ct" data-scr-field="weight" value="${esc(c.weight)}" placeholder="Enter weight (e.g., 165 lbs)" /></div>
+                <div class="field"><label for="scrCtHeight">Height *</label><input type="text" id="scrCtHeight" data-scr-cat="ct" data-scr-field="height" value="${esc(c.height)}" placeholder="Enter height (e.g., 5'6&quot;)" /></div>
+                ${renderConditionalText(c.contrastAllergyReaction === "Yes", "scrCtReactionDetails", "ct", "reactionDetails", 'If "Yes" please note the reaction you had', "Describe allergic reaction", c.reactionDetails)}
+              </div>
+            </div>
+          `);
+        }
+        if (reqCats.includes("mri")) {
+          const m = { ...getDefaultScreeningAnswers().mri, ...(ans.mri || {}) };
+          blocks.push(`
+            <div class="screening-group">
+              <div class="screening-group-title"><span>MRI Screening Form</span><span class="screening-badge">Required</span></div>
+              <div class="grid-2">
+                ${renderSelect("scrMriAge", "mri", "patientAge", "Patient's Age", ["5 or more without contrast", "13 or more with contrast"], m.patientAge)}
+                ${renderSelect("scrMriPacemaker", "mri", "pacemaker", "Do you have a Pacemaker?", ["Yes", "No"], m.pacemaker)}
+                ${renderSelect("scrMriMobility", "mri", "mobilityOrFalls", "Do you have mobility issues or frequent falls?", ["Yes", "No", "Unknown"], m.mobilityOrFalls)}
+                ${renderSelect("scrMriContrast", "mri", "withOrWithWithoutContrast", "Is this MRI with or with/without Contrast?", ["Yes", "No"], m.withOrWithWithoutContrast)}
+                ${renderSelect("scrMriReaction", "mri", "contrastAllergyReaction", "Did you have any allergic reaction to the contrast?", ["Yes", "No", "Unknown"], m.contrastAllergyReaction)}
+                ${renderSelect("scrMriMetalWelding", "mri", "metalWeldingOrEyes", "Have you ever worked with metal welding, grinding or sanding or have you had metal remove from your eyes?", ["Yes", "No"], m.metalWeldingOrEyes)}
+                ${renderSelect("scrMriMetalBody", "mri", "metalObjectInBody", "Do you have any metal object in your body?", ["Yes", "No", "Unknown"], m.metalObjectInBody)}
+                ${renderConditionalText(m.metalObjectInBody === "Yes", "scrMriMetalDetails", "mri", "metalObjectDetails", 'If "Yes" write the metal type and location on the body', "Metal type and location", m.metalObjectDetails)}
+                ${renderSelect("scrMriBullets", "mri", "bulletsInBody", "Do you have bullets in your body?", ["Yes", "No", "Unknown"], m.bulletsInBody)}
+                ${renderConditionalText(m.bulletsInBody === "Yes", "scrMriBulletDetails", "mri", "bulletDetails", 'If "Yes" write the bullet location', "Bullet location", m.bulletDetails)}
+                ${renderSelect("scrMriImplant", "mri", "implant", "Do you have any implant?", ["Yes", "No", "Unknown"], m.implant)}
+                ${renderConditionalText(m.implant === "Yes", "scrMriImplantDetails", "mri", "implantDetails", 'If "Yes" write the name, model, serial number and location', "Name, model, serial number, location", m.implantDetails)}
+                ${renderSelect("scrMriPumps", "mri", "pumps", "Do you have Pumps?", ["Yes", "No", "Unknown"], m.pumps)}
+                ${renderConditionalText(m.pumps === "Yes", "scrMriPumpDetails", "mri", "pumpDetails", 'If "Yes" write the name, model, serial number and location', "Name, model, serial number, location", m.pumpDetails)}
+                ${renderSelect("scrMriProsthetics", "mri", "prosthetics", "Do you have prosthetics?", ["Yes", "No", "Unknown"], m.prosthetics)}
+                ${renderConditionalText(m.prosthetics === "Yes", "scrMriProstheticDetails", "mri", "prostheticDetails", 'If "Yes" write the name, model, serial number and location', "Name, model, serial number, location", m.prostheticDetails)}
+                ${renderSelect("scrMriNonNative", "mri", "nonNativeBodyItems", "Is there anything in your body that you were not born with such as Screws, piercings, surgical mesh, cochlear implants, etc?", ["Yes", "No", "Unknown"], m.nonNativeBodyItems)}
+                ${renderConditionalText(m.nonNativeBodyItems === "Yes", "scrMriNonNativeDetails", "mri", "nonNativeBodyDetails", 'If "Yes" write the name, and location', "Name and location", m.nonNativeBodyDetails)}
+                ${renderSelect("scrMriClaustro", "mri", "claustrophobic", "Are you claustrophobic?", ["Yes", "No", "Unknown"], m.claustrophobic)}
+                <div class="field"><label for="scrMriWeight">Weight *</label><input type="text" id="scrMriWeight" data-scr-cat="mri" data-scr-field="weight" value="${esc(m.weight)}" placeholder="Enter weight (e.g., 165 lbs)" /></div>
+                <div class="field"><label for="scrMriHeight">Height *</label><input type="text" id="scrMriHeight" data-scr-cat="mri" data-scr-field="height" value="${esc(m.height)}" placeholder="Enter height (e.g., 5'6&quot;)" /></div>
+              </div>
+            </div>
+          `);
+        }
+        return blocks.join("");
+      }
+
+      function bindScreeningListeners() {
+        const container = document.getElementById("screeningQuestionsBody");
+        if (!container) return;
+        container.querySelectorAll("[data-scr-cat][data-scr-field]").forEach((el) => {
+          const handler = () => {
+            const cat = el.getAttribute("data-scr-cat");
+            const field = el.getAttribute("data-scr-field");
+            if (!scheduleContext.screeningAnswers) scheduleContext.screeningAnswers = getDefaultScreeningAnswers();
+            if (!scheduleContext.screeningAnswers[cat]) scheduleContext.screeningAnswers[cat] = {};
+            scheduleContext.screeningAnswers[cat][field] = el.value;
+            if ((cat === "ct" || cat === "mri") && field === "weight") scheduleContext.weightLbs = el.value;
+            const conditionalTriggers = {
+              breast: ["priorBreastImaging"],
+              ct: ["contrastAllergyReaction"],
+              mri: ["metalObjectInBody", "bulletsInBody", "implant", "pumps", "prosthetics", "nonNativeBodyItems"]
+            };
+            if (el.tagName === "SELECT" && (conditionalTriggers[cat] || []).includes(field)) refreshScreeningSection();
+            updatePaymentAndReview();
+          };
+          el.addEventListener("input", handler);
+          el.addEventListener("change", handler);
+        });
+      }
+
+      function refreshScreeningSection() {
+        const container = document.getElementById("screeningQuestionsBody");
+        if (!container) return;
+        container.innerHTML = renderScreeningQuestionsHtml();
+        bindScreeningListeners();
+      }
+
+      function buildScreeningSummaryLines() {
+        const reqCats = getRequiredScreeningCategories(scheduleContext.examSelections);
+        if (!reqCats.length) return [];
+        const ans = scheduleContext.screeningAnswers || getDefaultScreeningAnswers();
+        const lines = [];
+        if (reqCats.includes("breast")) {
+          const b = ans.breast || {};
+          lines.push(`Breast Screening Form: Exam=${b.examType || "—"}, Cancer<5y=${b.breastCancerLast5Years || "—"}, Implants=${b.breastImplants || "—"}, Prior Imaging=${b.priorBreastImaging || "—"}${b.priorBreastImaging === "Yes" ? ` (${b.priorImagingDetails || "—"})` : ""}`);
+        }
+        if (reqCats.includes("ct")) {
+          const c = ans.ct || {};
+          lines.push(`CT Screening Form: Age=${c.patientAge || "—"}, Weight=${c.weight || "—"}, Height=${c.height || "—"}, Mobility=${c.mobilityIssues || "—"}, CCTA=${c.ccta || "—"}, LowDose=${c.lowDoseCt || "—"}, Contrast=${c.withOrWithWithoutContrast || "—"}, PrevCT=${c.previousCtWithContrast || "—"}, Allergy=${c.contrastAllergyReaction || "—"}${c.contrastAllergyReaction === "Yes" ? ` (${c.reactionDetails || "—"})` : ""}`);
+        }
+        if (reqCats.includes("mri")) {
+          const m = ans.mri || {};
+          const extras = [
+            m.metalObjectInBody === "Yes" ? `Metal: ${m.metalObjectDetails || "—"}` : "",
+            m.bulletsInBody === "Yes" ? `Bullets: ${m.bulletDetails || "—"}` : "",
+            m.implant === "Yes" ? `Implant: ${m.implantDetails || "—"}` : "",
+            m.pumps === "Yes" ? `Pumps: ${m.pumpDetails || "—"}` : "",
+            m.prosthetics === "Yes" ? `Prosthetics: ${m.prostheticDetails || "—"}` : "",
+            m.nonNativeBodyItems === "Yes" ? `Non-native: ${m.nonNativeBodyDetails || "—"}` : ""
+          ].filter(Boolean).join("; ");
+          lines.push(`MRI Screening Form: Age=${m.patientAge || "—"}, Pacemaker=${m.pacemaker || "—"}, Weight=${m.weight || "—"}, Height=${m.height || "—"}, Mobility/Falls=${m.mobilityOrFalls || "—"}, Contrast=${m.withOrWithWithoutContrast || "—"}, Allergy=${m.contrastAllergyReaction || "—"}, Welding/Eyes=${m.metalWeldingOrEyes || "—"}, Metal=${m.metalObjectInBody || "—"}, Bullets=${m.bulletsInBody || "—"}, Implant=${m.implant || "—"}, Pumps=${m.pumps || "—"}, Prosthetics=${m.prosthetics || "—"}, Non-native=${m.nonNativeBodyItems || "—"}, Claustrophobic=${m.claustrophobic || "—"}${extras ? ` [${extras}]` : ""}`);
+        }
+        return lines;
+      }
+
+      function getReferringDropdownDoctors(patient) {
+        const priorIds = (patient && Array.isArray(patient.priorDoctorIds)) ? patient.priorDoctorIds : [];
+        const extraIds = Array.isArray(scheduleContext.extraDoctorIds) ? scheduleContext.extraDoctorIds : [];
+        const allowedIds = Array.from(new Set([...priorIds, ...extraIds, scheduleContext.selectedDoctorId].filter(Boolean)));
+        if (priorIds.length) {
+          const list = state.doctors.filter(d => allowedIds.includes(d.id));
+          return list.length ? list : state.doctors.slice(0, 1);
+        }
+        const selectedDoc = getDoctorById(scheduleContext.selectedDoctorId);
+        return selectedDoc ? [selectedDoc] : state.doctors.slice(0, 1);
+      }
+
+      function renderScheduleForm(existingPatient, targetItem) {
+        const draft = (scheduleContext && scheduleContext.draft) || null;
+        const baseIns = (existingPatient && existingPatient.insurance) || {};
+
+        const p = existingPatient
+          ? {
+              mrn: draft?.mrn ?? existingPatient.mrn,
+              firstName: draft?.firstName ?? existingPatient.firstName,
+              lastName: draft?.lastName ?? existingPatient.lastName,
+              dob: draft?.dob ?? existingPatient.dob,
+              sex: draft?.sex ?? existingPatient.sex,
+              address: draft?.address ?? existingPatient.address,
+              city: draft?.city ?? (existingPatient.city || ""),
+              state: draft?.state ?? (existingPatient.state || ""),
+              zip: draft?.zip ?? existingPatient.zip,
+              phone: draft?.phone ?? existingPatient.phone,
+              email: draft?.email ?? existingPatient.email,
+              priorDoctorIds: existingPatient.priorDoctorIds || [],
+              insurance: {
+                paymentType: draft?.paymentType ?? (baseIns.paymentType || "Insurance"),
+                insurerName: draft?.insName ?? (baseIns.insurerName || ""),
+                policyNumber: draft?.insPolicy ?? (baseIns.policyNumber || ""),
+                subscriberFirstName: draft?.insSubFirstName ?? (baseIns.subscriberFirstName || ""),
+                subscriberLastName: draft?.insSubLastName ?? (baseIns.subscriberLastName || ""),
+                subscriberDob: draft?.insSubDob ?? (baseIns.subscriberDob || "")
+              }
+            }
+          : {
+              mrn: draft?.mrn ?? ("NEW-" + String(Date.now()).slice(-6)),
+              firstName: draft?.firstName ?? "",
+              lastName: draft?.lastName ?? "",
+              dob: draft?.dob ?? "",
+              sex: draft?.sex ?? "Male",
+              address: draft?.address ?? "",
+              city: draft?.city ?? "Orlando",
+              state: draft?.state ?? "FL",
+              zip: draft?.zip ?? "32807",
+              phone: draft?.phone ?? "",
+              email: draft?.email ?? "",
+              priorDoctorIds: [],
+              insurance: {
+                paymentType: draft?.paymentType ?? "Insurance",
+                insurerName: draft?.insName ?? "",
+                policyNumber: draft?.insPolicy ?? "",
+                subscriberFirstName: draft?.insSubFirstName ?? "",
+                subscriberLastName: draft?.insSubLastName ?? "",
+                subscriberDob: draft?.insSubDob ?? ""
+              }
+            };
+
+        const dropdownDocs = getReferringDropdownDoctors(existingPatient);
+        if (dropdownDocs.length && !dropdownDocs.some(d => d.id === scheduleContext.selectedDoctorId)) {
+          scheduleContext.selectedDoctorId = dropdownDocs[0].id;
+        }
+        const docOptionsHtml = dropdownDocs.map(d => `<option value="${escapeHtml(d.id)}" ${d.id === scheduleContext.selectedDoctorId ? "selected" : ""}>Dr. ${escapeHtml(d.firstName)} ${escapeHtml(d.lastName)} (NPI: ${escapeHtml(d.npi)})</option>`).join("");
+
+        const isConfirmOrCancel = scheduleContext.mode === "confirm" || scheduleContext.mode === "cancel";
+        const showSlotsArea = !isConfirmOrCancel || scheduleContext.rescheduleUnlocked;
+
+        if (!Array.isArray(scheduleContext.examSlots)) scheduleContext.examSlots = scheduleContext.examSelections.map(() => null);
+        while (scheduleContext.examSlots.length < scheduleContext.examSelections.length) scheduleContext.examSlots.push(null);
+        if (scheduleContext.activeExamSlotIndex >= scheduleContext.examSelections.length) scheduleContext.activeExamSlotIndex = 0;
+
+        const isCombinedMultiExam = scheduleContext.examSelections.length >= 2;
+        const examRowsHtml = scheduleContext.examSelections.map((exVal, idx) => {
+          const slot = scheduleContext.examSlots[idx];
+          const isTarget = idx === scheduleContext.activeExamSlotIndex;
+          const slotText = slot && slot.date && slot.time && slot.siteName
+            ? `${slot.date} • ${slot.time} @ ${slot.siteName}`
+            : "Unassigned slot";
+          return `
+          <div class="exam-row ${isTarget && !isCombinedMultiExam ? "active-slot-target" : ""}" data-exam-idx="${idx}">
+            <div class="exam-combobox">
+              <input type="text" class="exam-input" value="${escapeHtml(exVal)}" placeholder="Click or type to search exams..." autocomplete="off" />
+              <div class="exam-dropdown-menu" data-menu-idx="${idx}"></div>
+            </div>
+            <div class="exam-slot-meta">
+              <span class="exam-slot-badge ${slot ? "assigned" : ""}">Exam ${idx + 1}: ${escapeHtml(slotText)}</span>
+              ${!isCombinedMultiExam ? `<button type="button" class="btn ${isTarget ? "btn-primary" : "btn-outline"} pick-exam-slot-btn" data-idx="${idx}" style="padding:6px 10px;font-size:0.78rem;">${isTarget ? "Selecting Slot" : "Select Slot"}</button>` : ""}
+              ${scheduleContext.examSelections.length > 1 ? `<button type="button" class="btn btn-subtle remove-exam-btn" data-idx="${idx}">Remove</button>` : ""}
+            </div>
+          </div>
+        `;
+        }).join("");
+
+        const filterRegionVal = draft?.filterRegion ?? "All Regions";
+        const filterSiteVal = draft?.filterSite ?? "";
+        const rangeStartVal = draft?.rangeStartDate ?? "2026-12-23";
+        const rangeEndVal = draft?.rangeEndDate ?? "2026-12-31";
+        const timeStartVal = draft?.timeStartSelect ?? String(7 * 60);
+        const timeEndVal = draft?.timeEndSelect ?? String(22 * 60);
+
+        const regionOpts = ["All Regions", "North Florida", "Mid Florida", "West Florida", "South Florida", "Pennsylvania"]
+          .map(r => `<option value="${r}" ${filterRegionVal === r ? "selected" : ""}>${r}</option>`).join("");
+        const sitesForRegion = filterRegionVal === "All Regions" ? SITES : SITES.filter(s => s.region === filterRegionVal);
+        const siteOpts = sitesForRegion
+          .map(s => `<option value="${escapeHtml(s.name)}" ${filterSiteVal === s.name ? "selected" : ""}>${escapeHtml(s.name)}</option>`).join("");
+        const timeOptions = [];
+        const timeEndOptions = [];
+        for (let m = 7 * 60; m <= 22 * 60; m += 30) {
+          timeOptions.push(`<option value="${m}" ${String(m) === String(timeStartVal) ? "selected" : ""}>${formatMinutesTo12h(m)}</option>`);
+          timeEndOptions.push(`<option value="${m}" ${String(m) === String(timeEndVal) ? "selected" : ""}>${formatMinutesTo12h(m)}</option>`);
+        }
+
+        const payType = p.insurance.paymentType || "Insurance";
+        const diagVal = draft?.diagnosis ?? (targetItem?.diagnosis || "");
+        const notesVal = draft?.notes ?? (targetItem?.notes || (scheduleContext.reason ? `Reason: ${scheduleContext.reason}` : ""));
+        const insInfo = p.insurance || {};
+
+        document.getElementById("scheduleAppointmentBody").innerHTML = `
+          <div class="sub-card">
+            <div class="sub-card-header"><h3>Patient</h3></div>
+            <div class="sub-card-body">
+              <div class="grid-4">
+                <div class="field"><label>First Name(s)</label><input type="text" id="schedFirstName" value="${escapeHtml(p.firstName)}" /></div>
+                <div class="field"><label>Last Name</label><input type="text" id="schedLastName" value="${escapeHtml(p.lastName)}" /></div>
+                <div class="field"><label>Date of Birth</label><input type="date" id="schedDob" value="${escapeHtml(p.dob)}" /></div>
+                <div class="field"><label>Sex</label><select id="schedSex"><option value="Male" ${p.sex === "Male" ? "selected" : ""}>Male</option><option value="Female" ${p.sex === "Female" ? "selected" : ""}>Female</option><option value="Unknown" ${p.sex === "Unknown" ? "selected" : ""}>Unknown</option></select></div>
+                <div class="field"><label>MRN</label><input type="text" id="schedMrn" value="${escapeHtml(p.mrn)}" ${existingPatient ? "readonly" : ""} /></div>
+                <div class="field"><label>Address</label><input type="text" id="schedAddress" value="${escapeHtml(p.address)}" /></div>
+                <div class="field"><label>City</label><input type="text" id="schedCity" value="${escapeHtml(p.city || "")}" /></div>
+                <div class="field"><label>State</label><input type="text" id="schedState" value="${escapeHtml(p.state || "")}" /></div>
+                <div class="field"><label>ZIP Code</label><input type="text" id="schedZip" value="${escapeHtml(p.zip)}" /></div>
+                <div class="field"><label>Phone</label><input type="text" id="schedPhone" value="${escapeHtml(p.phone)}" /></div>
+                <div class="field"><label>Email</label><input type="email" id="schedEmail" value="${escapeHtml(p.email)}" /></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-card">
+            <div class="sub-card-header"><h3>Order</h3></div>
+            <div class="sub-card-body">
+              <div class="field" style="margin-bottom:14px;"><label for="schedDiagnosis">Reason for Exam (Diagnosis)</label><input type="text" id="schedDiagnosis" value="${escapeHtml(diagVal)}" /></div>
+              <div class="search-options-box" style="margin-top:0;margin-bottom:14px;">
+                <div class="search-options-title">Referring Physician</div>
+                <div class="grid-2" style="align-items:end;">
+                  <div class="field"><label for="schedReferringDocSelect">Prior Referring Physicians</label><select id="schedReferringDocSelect">${docOptionsHtml}</select></div>
+                  <div class="actions-row">
+                    <button type="button" class="btn btn-outline" id="searchPhysicianBtn">Search Physician</button>
+                    <button type="button" class="btn btn-yellow" id="addNewDoctorBtn">Add New Doctor</button>
+                  </div>
+                </div>
+                <div id="selectedPhysicianSummary" class="muted" style="margin-top:8px;"></div>
+              </div>
+              <div class="search-options-box" style="margin-top:0;margin-bottom:14px;">
+                <div class="search-options-title">Payment Information</div>
+                <div class="field" style="max-width:280px;margin-bottom:10px;"><label for="schedPaymentType">Payment Type</label><select id="schedPaymentType"><option value="Insurance" ${payType === "Insurance" ? "selected" : ""}>Insurance</option><option value="Self Pay" ${payType === "Self Pay" ? "selected" : ""}>Self Pay</option></select></div>
+                <div id="insuranceFieldsBox" style="display:${payType === "Insurance" ? "block" : "none"};">
+                  <div class="grid-3" style="margin-bottom:10px;">
+                    <div class="field"><label for="insName">Insurance Name</label><input type="text" id="insName" value="${escapeHtml(insInfo.insurerName || "")}" /></div>
+                    <div class="field"><label for="insPolicy">Policy Number</label><input type="text" id="insPolicy" value="${escapeHtml(insInfo.policyNumber || "")}" /></div>
+                    <div class="field"><label for="insSubDob">Subscriber DOB</label><input type="date" id="insSubDob" value="${escapeHtml(insInfo.subscriberDob || "")}" /></div>
+                  </div>
+                  <div class="grid-2">
+                    <div class="field"><label for="insSubFirstName">Subscriber First Name</label><input type="text" id="insSubFirstName" value="${escapeHtml(insInfo.subscriberFirstName || "")}" placeholder="e.g., Michael" /></div>
+                    <div class="field"><label for="insSubLastName">Subscriber Last Name</label><input type="text" id="insSubLastName" value="${escapeHtml(insInfo.subscriberLastName || "")}" placeholder="e.g., Miller" /></div>
+                  </div>
+                </div>
+                <div id="selfPayPriceBox" class="price-callout" style="display:${payType === "Self Pay" ? "block" : "none"};"></div>
+              </div>
+              <div class="field"><label for="schedNotes">Appointment Notes</label><textarea id="schedNotes">${escapeHtml(notesVal)}</textarea></div>
+            </div>
+          </div>
+
+          <div class="sub-card" id="screeningQuestionsCard">
+            <div class="sub-card-header"><h3>Screening Questions</h3></div>
+            <div class="sub-card-body" id="screeningQuestionsBody">${renderScreeningQuestionsHtml()}</div>
+          </div>
+
+          <div class="sub-card">
+            <div class="sub-card-header">
+              <h3>Schedule — Appointment Times</h3>
+              ${isConfirmOrCancel && !scheduleContext.rescheduleUnlocked ? `<button type="button" class="btn btn-yellow" id="unlockRescheduleBtn">Reschedule</button>` : ""}
+            </div>
+            <div class="sub-card-body">
+              ${!showSlotsArea ? `<p class="muted">Click <strong>Reschedule</strong> to search new slots.</p>` : `
+                <div class="field">
+                  <label>Exam/s ${isCombinedMultiExam ? `<span class="muted">(Combined sequential time slots will be shown below)</span>` : ""}</label>
+                  <div id="examRowsContainer">${examRowsHtml}</div>
+                  <div class="actions-row" style="margin-top:6px;"><button type="button" class="btn btn-outline" id="addAnotherStudyBtn">Add another study</button></div>
+                </div>
+                <div class="search-options-box">
+                  <div class="search-options-title">Search Options</div>
+                  <div class="grid-3">
+                    <div class="field"><label for="filterRegion">Region</label><select id="filterRegion">${regionOpts}</select></div>
+                    <div class="field"><label for="filterSite">Site</label><select id="filterSite"><option value="">All Sites</option>${siteOpts}</select></div>
+                    <div class="field"><label>Search Range</label><div class="grid-2" style="gap:6px;"><input type="date" id="rangeStartDate" value="${escapeHtml(rangeStartVal)}" /><input type="date" id="rangeEndDate" value="${escapeHtml(rangeEndVal)}" /></div></div>
+                    <div class="field"><label for="timeStartSelect">Time frame — Start</label><select id="timeStartSelect">${timeOptions.join("")}</select></div>
+                    <div class="field"><label for="timeEndSelect">Time frame — End</label><select id="timeEndSelect">${timeEndOptions.join("")}</select></div>
+                  </div>
+                  <div class="actions-row" style="margin-top:12px;"><button type="button" class="btn btn-primary" id="searchAvailabilityBtn">Find Available Slots</button></div>
+                </div>
+                <div id="availabilityResultsArea" style="margin-top:16px;"></div>
+              `}
+            </div>
+          </div>
+
+          <div class="sub-card">
+            <div class="sub-card-header"><h3>Review</h3></div>
+            <div class="sub-card-body">
+              <div class="review-box" id="reviewSummaryBox"></div>
+              <hr class="prep-divider" />
+              <div class="prep-header-row">
+                <strong>Prep Instructions:</strong>
+                <label class="prep-reviewed-label">
+                  <input type="checkbox" id="prepInstructionsReviewedCheckbox" ${scheduleContext.prepReviewed ? "checked" : ""} />
+                  <span>Prep Instructions Reviewed</span>
+                </label>
+              </div>
+              <div class="prep-box" id="reviewPrepBox"></div>
+              <div class="actions-row" style="margin-top:16px;" id="scheduleBottomActions"></div>
+            </div>
+          </div>
+        `;
+
+        bindScheduleEvents(existingPatient, targetItem);
+        bindScreeningListeners();
+        updatePhysicianDisplay();
+        updatePaymentAndReview();
+      }
+
+      function bindScheduleEvents(existingPatient, targetItem) {
+        document.getElementById("unlockRescheduleBtn")?.addEventListener("click", () => {
+          captureScheduleFormDraft();
+          scheduleContext.rescheduleUnlocked = true;
+          renderScheduleForm(existingPatient, targetItem);
+        });
+        document.getElementById("addAnotherStudyBtn")?.addEventListener("click", () => {
+          captureScheduleFormDraft();
+          syncExamInputsToContext();
+          scheduleContext.examSelections.push(MODALITIES[0]);
+          scheduleContext.examSlots.push(null);
+          scheduleContext.activeExamSlotIndex = scheduleContext.examSelections.length - 1;
+          renderScheduleForm(existingPatient, targetItem);
+        });
+        document.querySelectorAll(".pick-exam-slot-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = parseInt(btn.getAttribute("data-idx"), 10);
+            if (!Number.isNaN(idx)) {
+              captureScheduleFormDraft();
+              scheduleContext.activeExamSlotIndex = idx;
+              renderScheduleForm(existingPatient, targetItem);
+              if (document.getElementById("availabilityResultsArea")?.innerHTML.trim()) renderAvailabilitySlots();
+            }
+          });
+        });
+        document.querySelectorAll(".remove-exam-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            captureScheduleFormDraft();
+            syncExamInputsToContext();
+            const idx = parseInt(btn.getAttribute("data-idx"), 10);
+            scheduleContext.examSelections.splice(idx, 1);
+            scheduleContext.examSlots.splice(idx, 1);
+            if (scheduleContext.activeExamSlotIndex >= scheduleContext.examSelections.length) {
+              scheduleContext.activeExamSlotIndex = Math.max(0, scheduleContext.examSelections.length - 1);
+            }
+            renderScheduleForm(existingPatient, targetItem);
+          });
+        });
+
+        document.querySelectorAll(".exam-row").forEach((row) => {
+          const input = row.querySelector(".exam-input");
+          const menu = row.querySelector(".exam-dropdown-menu");
+          const renderDropdownOptions = (filterText) => {
+            const q = String(filterText || "").trim().toLowerCase();
+            const isExactMatch = MODALITIES.some((m) => m.toLowerCase() === q);
+            const terms = (!q || isExactMatch) ? [] : q.split(/\s+/).filter(Boolean);
+            const filtered = MODALITIES.filter((m) => !terms.length || terms.every((t) => m.toLowerCase().includes(t))).slice(0, 120);
+            menu.innerHTML = filtered.length
+              ? filtered.map((examName) => `<div class="exam-dropdown-item ${input.value === examName ? "active" : ""}" data-value="${escapeHtml(examName)}"><span>${escapeHtml(examName)}</span><span class="exam-cat-tag">${escapeHtml(getModalityCategory(examName))}</span></div>`).join("")
+              : `<div class="exam-dropdown-item"><span class="muted">No matching exam found.</span></div>`;
+            menu.querySelectorAll(".exam-dropdown-item[data-value]").forEach((itemEl) => {
+              itemEl.addEventListener("mousedown", (ev) => {
+                ev.preventDefault();
+                input.value = itemEl.getAttribute("data-value");
+                menu.classList.remove("open");
+                syncExamInputsToContext();
+                refreshScreeningSection();
+                updatePaymentAndReview();
+              });
+            });
+          };
+          input.addEventListener("focus", () => { renderDropdownOptions(input.value); menu.classList.add("open"); });
+          input.addEventListener("click", () => { renderDropdownOptions(input.value); menu.classList.add("open"); });
+          input.addEventListener("input", () => { renderDropdownOptions(input.value); menu.classList.add("open"); syncExamInputsToContext(); refreshScreeningSection(); updatePaymentAndReview(); });
+          input.addEventListener("blur", () => setTimeout(() => menu.classList.remove("open"), 140));
+        });
+
+        const paySel = document.getElementById("schedPaymentType");
+        paySel?.addEventListener("change", () => {
+          const isSelfPay = paySel.value === "Self Pay";
+          document.getElementById("insuranceFieldsBox").style.display = isSelfPay ? "none" : "block";
+          document.getElementById("selfPayPriceBox").style.display = isSelfPay ? "block" : "none";
+          updatePaymentAndReview();
+        });
+
+        ["schedFirstName", "schedLastName", "schedZip"].forEach(id => {
+          const el = document.getElementById(id);
+          el?.addEventListener("input", () => {
+            if (id === "schedZip" && el.value.trim()) scheduleContext.closestZip = el.value.trim();
+            updatePaymentAndReview();
+          });
+        });
+
+        document.getElementById("schedReferringDocSelect")?.addEventListener("change", (e) => {
+          scheduleContext.selectedDoctorId = e.target.value;
+          updatePhysicianDisplay();
+          updatePaymentAndReview();
+        });
+
+        document.getElementById("searchPhysicianBtn").addEventListener("click", openSearchPhysicianModal);
+        document.getElementById("addNewDoctorBtn").addEventListener("click", openAddNewDoctorModal);
+
+        document.getElementById("filterRegion")?.addEventListener("change", (e) => {
+          const reg = e.target.value;
+          const siteSel = document.getElementById("filterSite");
+          const filteredSites = reg === "All Regions" ? SITES : SITES.filter(s => s.region === reg);
+          siteSel.innerHTML = `<option value="">All Sites</option>` + filteredSites.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join("");
+        });
+
+        document.getElementById("searchAvailabilityBtn")?.addEventListener("click", renderAvailabilitySlots);
+        document.getElementById("prepInstructionsReviewedCheckbox")?.addEventListener("change", (e) => { scheduleContext.prepReviewed = e.target.checked; });
+
+        renderBottomActionButton(existingPatient, targetItem);
+      }
+
+      function syncExamInputsToContext() {
+        const inputs = document.querySelectorAll(".exam-input");
+        if (inputs.length) {
+          const prevSlots = scheduleContext.examSlots || [];
+          const nextExams = [];
+          const nextSlots = [];
+          Array.from(inputs).forEach((inp, idx) => {
+            const val = inp.value.trim();
+            if (val) { nextExams.push(val); nextSlots.push(prevSlots[idx] || null); }
+          });
+          if (!nextExams.length) { nextExams.push(MODALITIES[0]); nextSlots.push(prevSlots[0] || null); }
+          scheduleContext.examSelections = nextExams;
+          scheduleContext.examSlots = nextSlots;
+          if (scheduleContext.activeExamSlotIndex >= scheduleContext.examSelections.length) scheduleContext.activeExamSlotIndex = 0;
+        }
+      }
+
+      function updatePaymentAndReview() {
+        syncExamInputsToContext();
+        const exams = scheduleContext.examSelections;
+        const examSlots = scheduleContext.examSlots || [];
+        const payType = document.getElementById("schedPaymentType")?.value || "Insurance";
+        const totalPrice = exams.reduce((sum, ex) => sum + getSelfPayPrice(ex), 0);
+        const priceBox = document.getElementById("selfPayPriceBox");
+        if (priceBox) priceBox.textContent = `Self Pay Total (${exams.length} ${exams.length === 1 ? "exam" : "exams"}): $${totalPrice}.00`;
+
+        const fn = document.getElementById("schedFirstName")?.value.trim() || "TEST";
+        const ln = document.getElementById("schedLastName")?.value.trim() || "TEST";
+        const weightVal = (scheduleContext.weightLbs || "").trim();
+        const primaryExam = exams[0] || MODALITIES[0];
+
+        const reviewBox = document.getElementById("reviewSummaryBox");
+        if (reviewBox) {
+          const screeningLines = buildScreeningSummaryLines();
+          const screeningHtml = screeningLines.length
+            ? `<div style="margin-top:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:0.84rem;"><strong>Screening Summary:</strong><ul style="margin:4px 0 0 18px;padding:0;">${screeningLines.map(l => `<li>${escapeHtml(l)}</li>`).join("")}</ul></div>`
+            : "";
+
+          const examEntriesHtml = exams.map((examName, idx) => {
+            const slot = examSlots[idx] || null;
+            const duration = getDurationMinutes(examName);
+            const cptInfo = getCptAndDescription(examName);
+            const hasSlot = !!(slot && slot.date && slot.time && slot.siteName);
+            const slotDetails = hasSlot
+              ? `<strong>${escapeHtml(examName.toUpperCase())}</strong> on <strong>${escapeHtml(formatReviewDate(slot.date))}</strong> at <strong>${escapeHtml(slot.time)}</strong> for <strong>${duration} minutes</strong> at <strong>${escapeHtml(slot.siteName)}</strong>`
+              : `<strong>${escapeHtml(examName.toUpperCase())}</strong> — slot not yet assigned`;
+            return `<div style="margin-top:8px;"><div>${slotDetails}</div><div>- (${escapeHtml(cptInfo.code)}) ${escapeHtml(cptInfo.desc)}</div></div>`;
+          }).join("");
+
+          const assignedSiteNames = Array.from(new Set(examSlots.map(s => s?.siteName?.trim() || "").filter(Boolean)));
+          let addressSectionHtml = `<div style="margin-top:14px;"><strong>Address:</strong></div><div class="review-address-lines">Select an available slot to view site address.</div>`;
+          if (assignedSiteNames.length === 1) {
+            const siteObj = SITES.find(s => s.name === assignedSiteNames[0]);
+            const addrText = siteObj ? `${escapeHtml(siteObj.name)}\n${escapeHtml(siteObj.address)}\n${escapeHtml(siteObj.cityStateZip)}` : escapeHtml(assignedSiteNames[0]);
+            addressSectionHtml = `<div style="margin-top:14px;"><strong>Address:</strong></div><div class="review-address-lines">${addrText}</div>`;
+          } else if (assignedSiteNames.length > 1) {
+            const multiAddrText = assignedSiteNames.map(siteName => {
+              const siteObj = SITES.find(s => s.name === siteName);
+              return siteObj ? `${escapeHtml(siteObj.name)} — ${escapeHtml(siteObj.address)}, ${escapeHtml(siteObj.cityStateZip)}` : escapeHtml(siteName);
+            }).join("\n");
+            addressSectionHtml = `<div style="margin-top:14px;"><strong>Addresses:</strong></div><div class="review-address-lines">${multiAddrText}</div>`;
+          }
+
+          reviewBox.innerHTML = `
+            ${payType === "Self Pay" ? `<div style="margin-bottom:8px;font-weight:700;">Self Pay amount due at time of exam: $${totalPrice}.00</div>` : ""}
+            <div>Patient reports their weight to be ${weightVal ? `<strong>${escapeHtml(weightVal)}</strong> ` : ""}<strong>lbs.</strong></div>
+            <div style="margin-top:8px;"><strong>${escapeHtml(fn.toUpperCase())} ${escapeHtml(ln.toUpperCase())}</strong> is scheduled for:</div>
+            ${examEntriesHtml}
+            ${addressSectionHtml}
+            ${screeningHtml}
+          `;
+        }
+
+        const prepBox = document.getElementById("reviewPrepBox");
+        if (prepBox) {
+          const uniqueExams = [];
+          const seenExamLower = new Set();
+          exams.forEach((ex) => {
+            const key = String(ex || "").trim().toLowerCase();
+            if (key && !seenExamLower.has(key)) { seenExamLower.add(key); uniqueExams.push(ex); }
+          });
+          const prepListToRender = uniqueExams.length ? uniqueExams : [primaryExam];
+          const combinedLabels = prepListToRender.map(ex => `${ex} (${getModalityScriptLabel(ex)})`).join(" / ");
+          const combinedPrepItemsHtml = prepListToRender.map((examName, idx) => {
+            const bulletsLi = getPrepText(examName).map(item => `<li>- ${escapeHtml(item)}</li>`).join("");
+            return `<li style="${idx > 0 ? "margin-top:8px;" : ""}"><strong>${escapeHtml(examName)}:</strong><ul class="prep-script-list" style="margin-top:2px;">${bulletsLi}</ul></li>`;
+          }).join("");
+
+          prepBox.innerHTML = `
+            <div class="prep-script-block">
+              <p><strong>${escapeHtml(combinedLabels)}</strong></p>
+              <ul class="prep-script-list"><li><strong>Arrival Time:</strong></li><li>- Please arrive 15 minutes prior to your appointment time.</li></ul>
+              <ul class="prep-script-list"><li><strong>Order / Prescription Upload Link:</strong></li><li>SCHEDULER: IF PATIENT HAS THE ORDER OR SCRIPT, THEN READ THE FOLLOWING:</li><li>- I will send you a text message with a link to take a picture and upload the order for us.</li></ul>
+              <p>SCHEDULER: ONLY READ PREP INSTRUCTIONS FOR STAT AND SAME DAY APPTS. OTHERWISE, SKIP TO "CLOSING STATEMENT"</p>
+              <ul class="prep-script-list"><li><strong>PREP:</strong></li>${combinedPrepItemsHtml}</ul>
+              <ul class="prep-script-list"><li><strong>CLOSING STATEMENT:</strong></li><li>- You will be contacted by text or phone to be provided important prep instructions to ensure you can complete your exam and to confirm your appointment.</li><li>SCHEDULER: DO NOT READ THE FOLLOWING IF THE APPOINTMENT IS STAT OR WITHIN THE NEXT 2 DAYS:</li><li>- It's very important to confirm at least 48 hours in advance to avoid long wait times or a reschedule of your exam.</li></ul>
+              <p style="margin-bottom:0;">SCHEDULER: IF PATIENT REQUESTS PREP TO BE GIVE NOW, GO BACK TO "PREP" AND READ TO THE CALLER</p>
+            </div>
+          `;
+        }
+      }
+
+      function updatePhysicianDisplay() {
+        const doc = getDoctorById(scheduleContext.selectedDoctorId);
+        const refSel = document.getElementById("schedReferringDocSelect");
+        if (refSel && doc && refSel.value !== doc.id) refSel.value = doc.id;
+        const box = document.getElementById("selectedPhysicianSummary");
+        if (box) box.innerHTML = doc ? `Selected: <strong>Dr. ${escapeHtml(doc.firstName)} ${escapeHtml(doc.lastName)}</strong> | NPI: <strong>${escapeHtml(doc.npi)}</strong> | ${escapeHtml(doc.address)}` : "No physician selected.";
+      }
+
+      function openSearchPhysicianModal() {
+        let pickedDoctorId = scheduleContext.selectedDoctorId || null;
+        openModal("Search Referring Physician", `
+          <div class="grid-3" style="margin-bottom:12px;">
+            <div class="field"><label>First Name</label><input type="text" id="docSearchFn" /></div>
+            <div class="field"><label>Last Name</label><input type="text" id="docSearchLn" /></div>
+            <div class="field"><label>NPI</label><input type="text" id="docSearchNpi" /></div>
+            <div class="field"><label>Address</label><input type="text" id="docSearchAddr" /></div>
+            <div class="field"><label>Phone Number</label><input type="text" id="docSearchPhone" /></div>
+            <div class="field"><label>Fax</label><input type="text" id="docSearchFax" /></div>
+          </div>
+          <div id="docSearchResults" class="table-wrap" style="max-height:260px;overflow-y:auto;"></div>
+        `, [
+          { label: "Close", className: "btn btn-subtle", onClick: closeModal },
+          { label: "Select", className: "btn btn-primary", onClick: () => {
+            if (!pickedDoctorId) return;
+            scheduleContext.selectedDoctorId = pickedDoctorId;
+            if (!Array.isArray(scheduleContext.extraDoctorIds)) scheduleContext.extraDoctorIds = [];
+            if (!scheduleContext.extraDoctorIds.includes(pickedDoctorId)) scheduleContext.extraDoctorIds.push(pickedDoctorId);
+            const existingPat = scheduleContext.patientMrn ? getPatientByMrn(scheduleContext.patientMrn) : null;
+            const refSel = document.getElementById("schedReferringDocSelect");
+            if (refSel) {
+              const docs = getReferringDropdownDoctors(existingPat);
+              refSel.innerHTML = docs.map(d => `<option value="${escapeHtml(d.id)}" ${d.id === pickedDoctorId ? "selected" : ""}>Dr. ${escapeHtml(d.firstName)} ${escapeHtml(d.lastName)} (NPI: ${escapeHtml(d.npi)})</option>`).join("");
+            }
+            updatePhysicianDisplay(); updatePaymentAndReview(); closeModal();
+          } }
+        ]);
+        const selectBtn = modalFooter.querySelector(".btn-primary");
+        selectBtn.disabled = !pickedDoctorId;
+        function runDocFilter() {
+          const fn = document.getElementById("docSearchFn").value.trim().toLowerCase();
+          const ln = document.getElementById("docSearchLn").value.trim().toLowerCase();
+          const npi = document.getElementById("docSearchNpi").value.trim().toLowerCase();
+          const addr = document.getElementById("docSearchAddr").value.trim().toLowerCase();
+          const phone = document.getElementById("docSearchPhone").value.trim().toLowerCase();
+          const fax = document.getElementById("docSearchFax").value.trim().toLowerCase();
+          const matches = state.doctors.filter(d =>
+            (!fn || d.firstName.toLowerCase().includes(fn)) &&
+            (!ln || d.lastName.toLowerCase().includes(ln)) &&
+            (!npi || d.npi.toLowerCase().includes(npi)) &&
+            (!addr || (d.address || "").toLowerCase().includes(addr)) &&
+            (!phone || (d.phone || "").toLowerCase().includes(phone)) &&
+            (!fax || (d.fax || "").toLowerCase().includes(fax))
+          );
+          const container = document.getElementById("docSearchResults");
+          container.innerHTML = `<table><thead><tr><th>Name</th><th>NPI</th><th>Address</th><th>Phone</th><th>Fax</th></tr></thead><tbody>${matches.map(d => `<tr class="doc-pick-row ${pickedDoctorId === d.id ? "selected-doc-row" : ""}" data-doc-id="${escapeHtml(d.id)}"><td><strong>Dr. ${escapeHtml(d.firstName)} ${escapeHtml(d.lastName)}</strong></td><td>${escapeHtml(d.npi)}</td><td>${escapeHtml(d.address || "—")}</td><td>${escapeHtml(d.phone || "—")}</td><td>${escapeHtml(d.fax || "—")}</td></tr>`).join("")}</tbody></table>`;
+          container.querySelectorAll(".doc-pick-row").forEach(row => {
+            row.addEventListener("click", () => { pickedDoctorId = row.getAttribute("data-doc-id"); selectBtn.disabled = false; runDocFilter(); });
+          });
+        }
+        ["docSearchFn", "docSearchLn", "docSearchNpi", "docSearchAddr", "docSearchPhone", "docSearchFax"].forEach(id => document.getElementById(id).addEventListener("input", runDocFilter));
+        runDocFilter();
+      }
+
+      function openAddNewDoctorModal() {
+        openModal("Add New Doctor", `
+          <div class="grid-2">
+            <div class="field"><label>First Name</label><input type="text" id="newDocFn" /></div>
+            <div class="field"><label>Last Name</label><input type="text" id="newDocLn" /></div>
+            <div class="field"><label>Gender</label><select id="newDocGender"><option value="Male">Male</option><option value="Female">Female</option><option value="Unknown">Unknown</option></select></div>
+            <div class="field"><label>Address</label><input type="text" id="newDocAddr" /></div>
+            <div class="field"><label>Phone Number</label><input type="text" id="newDocPhone" /></div>
+            <div class="field"><label>Fax</label><input type="text" id="newDocFax" /></div>
+          </div>
+        `, [
+          { label: "Cancel", className: "btn btn-subtle", onClick: closeModal },
+          { label: "Save", className: "btn btn-primary", onClick: () => {
+            const fn = document.getElementById("newDocFn").value.trim();
+            const ln = document.getElementById("newDocLn").value.trim();
+            if (!fn || !ln) return;
+            const newDoc = {
+              id: "DOC-" + Date.now(), firstName: fn, lastName: ln,
+              gender: document.getElementById("newDocGender").value || "Unknown",
+              npi: String(1900000000 + Math.floor(Math.random() * 99999999)),
+              phone: document.getElementById("newDocPhone").value.trim() || "305-555-0100",
+              fax: document.getElementById("newDocFax").value.trim() || "305-556-0100",
+              address: document.getElementById("newDocAddr").value.trim() || "Florida"
+            };
+            state.doctors.push(newDoc);
+            scheduleContext.selectedDoctorId = newDoc.id;
+            if (!Array.isArray(scheduleContext.extraDoctorIds)) scheduleContext.extraDoctorIds = [];
+            scheduleContext.extraDoctorIds.push(newDoc.id);
+            saveState(state); closeModal();
+            const existingPat = scheduleContext.patientMrn ? getPatientByMrn(scheduleContext.patientMrn) : null;
+            const refSel = document.getElementById("schedReferringDocSelect");
+            if (refSel) {
+              const docs = getReferringDropdownDoctors(existingPat);
+              refSel.innerHTML = docs.map(d => `<option value="${escapeHtml(d.id)}" ${d.id === newDoc.id ? "selected" : ""}>Dr. ${escapeHtml(d.firstName)} ${escapeHtml(d.lastName)} (NPI: ${escapeHtml(d.npi)})</option>`).join("");
+            }
+            updatePhysicianDisplay(); updatePaymentAndReview();
+          } }
+        ]);
+      }
+
+      function renderAvailabilitySlots() {
+        syncExamInputsToContext();
+        const exams = scheduleContext.examSelections;
+        const isCombinedMultiExam = exams.length >= 2;
+        const activeIdx = Math.min(Math.max(0, scheduleContext.activeExamSlotIndex || 0), exams.length - 1);
+        const primaryExam = exams[activeIdx] || exams[0] || MODALITIES[0];
+        const duration = getDurationMinutes(primaryExam);
+
+        const regionVal = document.getElementById("filterRegion").value;
+        const siteVal = document.getElementById("filterSite").value;
+        const startDateStr = document.getElementById("rangeStartDate").value;
+        const endDateStr = document.getElementById("rangeEndDate").value;
+        const timeStart = parseInt(document.getElementById("timeStartSelect").value, 10);
+        const timeEnd = parseInt(document.getElementById("timeEndSelect").value, 10);
+        const zipRef = scheduleContext.closestZip || document.getElementById("schedZip")?.value.trim() || "32807";
+
+        const area = document.getElementById("availabilityResultsArea");
+        if (!startDateStr || !endDateStr) { area.innerHTML = `<p class="muted">Please select a start and end date.</p>`; return; }
+
+        const [sy, sm, sd] = startDateStr.split("-").map(Number);
+        const [ey, em, ed] = endDateStr.split("-").map(Number);
+        const curDate = new Date(sy, sm - 1, sd);
+        const lastDate = new Date(ey, em - 1, ed);
+        const datesInRange = [];
+        let guard = 0;
+        while (curDate <= lastDate && guard < 62) {
+          datesInRange.push({
+            iso: `${curDate.getFullYear()}-${String(curDate.getMonth() + 1).padStart(2, "0")}-${String(curDate.getDate()).padStart(2, "0")}`,
+            dayNum: curDate.getDay()
+          });
+          curDate.setDate(curDate.getDate() + 1);
+          guard++;
+        }
+
+        const candidateSites = SITES
+          .filter(s => (!regionVal || regionVal === "All Regions" || s.region === regionVal) && (!siteVal || s.name === siteVal))
+          .map(s => {
+            const miles = Math.round(zipDistanceMiles(zipRef, s.zip));
+            const daysData = [];
+            let totalSlots = 0;
+            let earliestIso = "9999-99-99";
+            datesInRange.forEach(dObj => {
+              if (!s.days.includes(dObj.dayNum)) return;
+              const opHours = s.hoursByDay[dObj.dayNum];
+              if (!opHours) return;
+              const startMin = alignMinutesToQuarterHour(Math.max(opHours[0], timeStart));
+              const endMin = Math.min(opHours[1], timeEnd);
+              if (startMin >= endMin) return;
+              const cap = getDailySlotCap(s.name, dObj.iso);
+              const morningSlots = [];
+              const afternoonSlots = [];
+
+              if (isCombinedMultiExam) {
+                const baseStep = getSlotSpacingMinutes(exams[0], s.name, dObj.iso);
+                for (let t = startMin; t < endMin; t += baseStep) {
+                  let currentMin = alignMinutesToQuarterHour(t);
+                  let fitsAll = true;
+                  const bundleSlots = [];
+                  for (let exIdx = 0; exIdx < exams.length; exIdx++) {
+                    const exName = exams[exIdx];
+                    const exDur = getDurationMinutes(exName);
+                    if (currentMin + exDur > endMin) { fitsAll = false; break; }
+                    const label = formatMinutesTo12h(currentMin);
+                    if (isSlotBooked(s.name, dObj.iso, label, exName)) { fitsAll = false; break; }
+                    bundleSlots.push({ examName: exName, siteName: s.name, date: dObj.iso, time: label, minutes: currentMin });
+                    const gap = getSlotSpacingMinutes(exName, s.name, dObj.iso);
+                    const nextGap = Math.max(20, Math.min(30, gap));
+                    currentMin = alignMinutesToQuarterHour(currentMin + nextGap);
+                  }
+                  if (!fitsAll) continue;
+                  const combinedLabel = bundleSlots.map(b => `${b.examName} at ${b.time}`).join(" & ");
+                  const slotObj = { iso: dObj.iso, label: combinedLabel, cap, minutes: t, bundleSlots };
+                  if (t < 12 * 60) morningSlots.push(slotObj);
+                  else afternoonSlots.push(slotObj);
+                }
+              } else {
+                const stepMinutes = getSlotSpacingMinutes(primaryExam, s.name, dObj.iso);
+                for (let t = startMin; t + duration <= endMin; t += stepMinutes) {
+                  const alignedT = alignMinutesToQuarterHour(t);
+                  if (alignedT + duration > endMin) continue;
+                  const label = formatMinutesTo12h(alignedT);
+                  if (isSlotBooked(s.name, dObj.iso, label, primaryExam)) continue;
+                  const slotObj = { iso: dObj.iso, label, cap, minutes: alignedT };
+                  if (alignedT < 12 * 60) morningSlots.push(slotObj);
+                  else afternoonSlots.push(slotObj);
+                }
+              }
+
+              const targetMorning = Math.ceil(cap / 2);
+              const targetAfternoon = Math.floor(cap / 2);
+              let pickedMorning = morningSlots.slice(0, targetMorning);
+              let pickedAfternoon = afternoonSlots.slice(0, targetAfternoon);
+
+              const remM = cap - pickedMorning.length - pickedAfternoon.length;
+              if (remM > 0 && morningSlots.length > pickedMorning.length) pickedMorning = pickedMorning.concat(morningSlots.slice(pickedMorning.length, pickedMorning.length + remM));
+              const remA = cap - pickedMorning.length - pickedAfternoon.length;
+              if (remA > 0 && afternoonSlots.length > pickedAfternoon.length) pickedAfternoon = pickedAfternoon.concat(afternoonSlots.slice(pickedAfternoon.length, pickedAfternoon.length + remA));
+
+              const slots = pickedMorning.concat(pickedAfternoon).sort((a, b) => a.minutes - b.minutes).slice(0, cap);
+              if (slots.length) {
+                daysData.push({ iso: dObj.iso, slots, cap });
+                totalSlots += slots.length;
+                if (dObj.iso < earliestIso) earliestIso = dObj.iso;
+              }
+            });
+            return { ...s, miles, daysData, totalSlots, earliestIso };
+          })
+          .filter(s => s.totalSlots > 0);
+
+        if (scheduleContext.sortBy === "first") candidateSites.sort((a, b) => a.earliestIso.localeCompare(b.earliestIso) || a.miles - b.miles);
+        else candidateSites.sort((a, b) => a.miles - b.miles);
+
+        if (!candidateSites.length) {
+          area.innerHTML = `<p class="muted">No available slots match the selected criteria for ${escapeHtml(isCombinedMultiExam ? exams.join(" + ") : primaryExam)}.</p>`;
+          return;
+        }
+
+        const modeLabel = isCombinedMultiExam
+          ? `Combined sequence for <strong>${exams.length} exams</strong>`
+          : `Assigning slot for <strong>Exam ${activeIdx + 1}: ${escapeHtml(primaryExam)}</strong>`;
+
+        const toolbarHtml = `
+          <div class="avail-toolbar">
+            <div class="sort-group">
+              <span>Sort by</span>
+              <label><input type="radio" name="availSort" value="first" ${scheduleContext.sortBy === "first" ? "checked" : ""} /> First available</label>
+              <label><input type="radio" name="availSort" value="zip" ${scheduleContext.sortBy !== "first" ? "checked" : ""} /> Closest to zip</label>
+              <input type="text" id="closestZipInput" value="${escapeHtml(zipRef)}" maxlength="5" placeholder="32807" />
+            </div>
+            <div class="muted">${modeLabel} • Spacing: <strong>20–30 min</strong> • Daily cap: <strong>15–20 slots/day</strong> (50/50 AM/PM) • Showing <strong>${candidateSites.length}</strong> offices</div>
+          </div>
+          <div class="avail-tabs">
+            <button type="button" class="avail-tab-btn ${scheduleContext.availTab === "summary" ? "active" : ""}" data-tab="summary">Summary</button>
+            <button type="button" class="avail-tab-btn ${scheduleContext.availTab !== "summary" ? "active" : ""}" data-tab="details">Details</button>
+          </div>
+        `;
+
+        const activeSlot = scheduleContext.examSlots?.[activeIdx] || null;
+        const contentHtml = scheduleContext.availTab === "summary"
+          ? `<div class="columns-scroll-wrap">${candidateSites.map(site => `<div class="site-col"><div class="site-col-header">${escapeHtml(site.name)}</div><div class="site-col-sub">${escapeHtml(site.address)}, ${escapeHtml(site.cityStateZip)}</div><div class="site-col-meta"><span><strong>${site.totalSlots}</strong> results</span><span class="miles-link">~${site.miles} miles</span></div><div class="site-col-body">${site.daysData.map(dd => `<div class="col-day-heading"><span>${formatLongDate(dd.iso)}</span><span>${dd.slots.length}/${dd.cap}</span></div>`).join("")}</div></div>`).join("")}</div>`
+          : `<div class="columns-scroll-wrap">${candidateSites.map(site => `<div class="site-col"><div class="site-col-header" title="${escapeHtml(site.name)}">${escapeHtml(site.name)}</div><div class="site-col-sub" title="${escapeHtml(site.address)}, ${escapeHtml(site.cityStateZip)}">${escapeHtml(site.address)}, ${escapeHtml(site.cityStateZip)}</div><div class="site-col-meta"><span><strong>${site.totalSlots}</strong> results</span><span class="miles-link">~${site.miles} miles</span></div><div class="site-col-body">${site.daysData.map(dd => `<div class="col-day-heading"><span>${formatLongDate(dd.iso)}</span><span>max ${dd.cap}</span></div><div>${dd.slots.map(sl => {
+              const isSel = isCombinedMultiExam
+                ? (scheduleContext.examSlots?.length === exams.length && scheduleContext.examSlots.every((es, i) => es && es.siteName === site.name && es.date === sl.iso && sl.bundleSlots?.[i]?.time === es.time))
+                : (activeSlot && activeSlot.siteName === site.name && activeSlot.date === sl.iso && activeSlot.time === sl.label);
+              const bundleAttr = sl.bundleSlots ? ` data-bundle='${escapeHtml(JSON.stringify(sl.bundleSlots))}'` : "";
+              return `<div class="col-slot-row ${isSel ? "selected" : ""}" data-site="${escapeHtml(site.name)}" data-date="${escapeHtml(sl.iso)}" data-time="${escapeHtml(sl.label)}"${bundleAttr}><span>${escapeHtml(sl.label)}</span><span class="col-slot-cap">${isCombinedMultiExam ? exams.length : 1}</span></div>`;
+            }).join("")}</div>`).join("")}</div></div>`).join("")}</div>`;
+
+        area.innerHTML = toolbarHtml + contentHtml;
+
+        area.querySelectorAll('input[name="availSort"]').forEach(r => r.addEventListener("change", () => { scheduleContext.sortBy = r.value; renderAvailabilitySlots(); }));
+        area.querySelector("#closestZipInput")?.addEventListener("change", (e) => { scheduleContext.closestZip = e.target.value.trim() || "32807"; renderAvailabilitySlots(); });
+        area.querySelectorAll(".avail-tab-btn").forEach(btn => btn.addEventListener("click", () => { scheduleContext.availTab = btn.getAttribute("data-tab"); renderAvailabilitySlots(); }));
+
+        area.querySelectorAll(".col-slot-row").forEach(row => {
+          row.addEventListener("click", () => {
+            captureScheduleFormDraft();
+            const rawBundle = row.getAttribute("data-bundle");
+            if (rawBundle) {
+              try {
+                const bundleSlots = JSON.parse(rawBundle);
+                if (Array.isArray(bundleSlots) && bundleSlots.length === scheduleContext.examSelections.length) {
+                  scheduleContext.examSlots = bundleSlots.map(b => ({ siteName: b.siteName, date: b.date, time: b.time }));
+                  scheduleContext.activeExamSlotIndex = 0;
+                }
+              } catch (err) { console.error(err); }
+            } else {
+              const pickedSlot = { siteName: row.getAttribute("data-site"), date: row.getAttribute("data-date"), time: row.getAttribute("data-time") };
+              const currentExamIdx = Math.min(Math.max(0, scheduleContext.activeExamSlotIndex || 0), scheduleContext.examSelections.length - 1);
+              scheduleContext.examSlots[currentExamIdx] = pickedSlot;
+              const nextUnassignedIdx = scheduleContext.examSelections.findIndex((_, i) => {
+                const s = scheduleContext.examSlots[i];
+                return !(s && s.siteName && s.date && s.time);
+              });
+              if (nextUnassignedIdx !== -1) scheduleContext.activeExamSlotIndex = nextUnassignedIdx;
+            }
+            const existingPat = scheduleContext.patientMrn ? getPatientByMrn(scheduleContext.patientMrn) : null;
+            const tgtItem = (existingPat && scheduleContext.itemId) ? existingPat.items.find(i => i.id === scheduleContext.itemId) : null;
+            renderScheduleForm(existingPat, tgtItem);
+            renderAvailabilitySlots();
+          });
+        });
+      }
+
+      function renderBottomActionButton(existingPatient, targetItem) {
+        const container = document.getElementById("scheduleBottomActions");
+        if (!container) return;
+        const mode = scheduleContext.mode;
+        const slots = scheduleContext.examSlots || [];
+        const allAssigned = scheduleContext.examSelections.length > 0 && scheduleContext.examSelections.every((_, i) => {
+          const s = slots[i];
+          return !!(s && s.siteName && s.date && s.time);
+        });
+        if (mode === "reschedule") {
+          container.innerHTML = `<button type="button" class="btn btn-primary" id="bottomActionBtn" ${allAssigned ? "" : "disabled"}>Reschedule</button>`;
+          document.getElementById("bottomActionBtn").addEventListener("click", () => { if (allAssigned) applyScheduleCommit(existingPatient, targetItem, "reschedule"); });
+        } else if (mode === "cancel") {
+          container.innerHTML = `<button type="button" class="btn btn-danger" id="bottomActionBtn">Cancel Appointment</button>`;
+          document.getElementById("bottomActionBtn").addEventListener("click", () => applyScheduleCommit(existingPatient, targetItem, "cancel"));
+        } else if (mode === "confirm") {
+          container.innerHTML = `<button type="button" class="btn btn-yellow" id="bottomActionBtn">Confirm Appointment</button>`;
+          document.getElementById("bottomActionBtn").addEventListener("click", () => applyScheduleCommit(existingPatient, targetItem, "confirm"));
+        } else {
+          container.innerHTML = `<button type="button" class="btn btn-primary" id="bottomActionBtn">Schedule Appointment</button>`;
+          document.getElementById("bottomActionBtn").addEventListener("click", () => applyScheduleCommit(existingPatient, targetItem, "new"));
+        }
+      }
+
+      function applyScheduleCommit(existingPatient, targetItem, actionType) {
+        syncExamInputsToContext();
+        const fn = document.getElementById("schedFirstName").value.trim();
+        const ln = document.getElementById("schedLastName").value.trim();
+        const dob = document.getElementById("schedDob").value.trim();
+        const sex = document.getElementById("schedSex").value.trim();
+        const mrnInput = document.getElementById("schedMrn").value.trim();
+        const address = document.getElementById("schedAddress").value.trim();
+        const city = document.getElementById("schedCity").value.trim();
+        const stateCode = document.getElementById("schedState").value.trim();
+        const zip = document.getElementById("schedZip").value.trim();
+        const phone = document.getElementById("schedPhone").value.trim();
+        const email = document.getElementById("schedEmail").value.trim();
+        const diagnosis = document.getElementById("schedDiagnosis").value.trim();
+        const notesRaw = document.getElementById("schedNotes").value.trim();
+        const paymentType = document.getElementById("schedPaymentType").value.trim();
+        const refSelVal = document.getElementById("schedReferringDocSelect")?.value || "";
+        const docId = (refSelVal || scheduleContext.selectedDoctorId || "").trim();
+
+        const insNameVal = (document.getElementById("insName")?.value || "").trim();
+        const insPolicyVal = (document.getElementById("insPolicy")?.value || "").trim();
+        const insSubDobVal = (document.getElementById("insSubDob")?.value || "").trim();
+        const insSubFirstVal = (document.getElementById("insSubFirstName")?.value || "").trim();
+        const insSubLastVal = (document.getElementById("insSubLastName")?.value || "").trim();
+
+        if (actionType === "new" || actionType === "reschedule") {
+          const missingFields = [];
+          if (!fn) missingFields.push("First Name(s)");
+          if (!ln) missingFields.push("Last Name");
+          if (!dob) missingFields.push("Date of Birth");
+          if (!sex) missingFields.push("Sex");
+          if (!mrnInput) missingFields.push("MRN");
+          if (!address) missingFields.push("Address");
+          if (!city) missingFields.push("City");
+          if (!stateCode) missingFields.push("State");
+          if (!zip) missingFields.push("ZIP Code");
+          if (!phone) missingFields.push("Phone");
+          if (!email) missingFields.push("Email");
+          if (!diagnosis) missingFields.push("Reason for Exam (Diagnosis)");
+          if (!docId) missingFields.push("Referring Physician");
+          if (!paymentType) missingFields.push("Payment Type");
+
+          if (paymentType === "Insurance") {
+            if (!insNameVal) missingFields.push("Insurance Name");
+            if (!insPolicyVal) missingFields.push("Policy Number");
+            if (!insSubDobVal) missingFields.push("Subscriber DOB");
+            if (!insSubFirstVal) missingFields.push("Subscriber First Name");
+            if (!insSubLastVal) missingFields.push("Subscriber Last Name");
+          }
+
+          if (!scheduleContext.examSelections.length || scheduleContext.examSelections.some((ex) => !String(ex || "").trim())) missingFields.push("Exam/s");
+
+          const slots = scheduleContext.examSlots || [];
+          const unassignedExams = [];
+          scheduleContext.examSelections.forEach((exName, idx) => {
+            const s = slots[idx];
+            if (!(s && s.siteName && s.date && s.time)) unassignedExams.push(`Exam ${idx + 1} (${exName})`);
+          });
+          if (unassignedExams.length > 0) missingFields.push(`Appointment Time Slot for: ${unassignedExams.join(", ")}`);
+
+          const reqCats = getRequiredScreeningCategories(scheduleContext.examSelections);
+          const ans = scheduleContext.screeningAnswers || getDefaultScreeningAnswers();
+
+          if (reqCats.includes("breast")) {
+            const b = ans.breast || {};
+            if (!String(b.examType || "").trim()) missingFields.push("Breast Screening: Exam Type");
+            if (!String(b.breastCancerLast5Years || "").trim()) missingFields.push("Breast Screening: Breast Cancer Last 5 Years");
+            if (!String(b.breastImplants || "").trim()) missingFields.push("Breast Screening: Breast Implants");
+            if (!String(b.priorBreastImaging || "").trim()) missingFields.push("Breast Screening: Prior Breast Imaging");
+            if (b.priorBreastImaging === "Yes" && !String(b.priorImagingDetails || "").trim()) missingFields.push("Breast Screening: Prior Imaging Facility & Date");
+          }
+          if (reqCats.includes("ct")) {
+            const c = ans.ct || {};
+            if (!String(c.patientAge || "").trim()) missingFields.push("CT Screening: Patient Age");
+            if (!String(c.weight || "").trim()) missingFields.push("CT Screening: Weight");
+            if (!String(c.height || "").trim()) missingFields.push("CT Screening: Height");
+            if (!String(c.mobilityIssues || "").trim()) missingFields.push("CT Screening: Mobility Issues");
+            if (!String(c.ccta || "").trim()) missingFields.push("CT Screening: CCTA");
+            if (!String(c.lowDoseCt || "").trim()) missingFields.push("CT Screening: Low Dose CT");
+            if (!String(c.withOrWithWithoutContrast || "").trim()) missingFields.push("CT Screening: Contrast");
+            if (!String(c.previousCtWithContrast || "").trim()) missingFields.push("CT Screening: Previous CT with Contrast");
+            if (!String(c.contrastAllergyReaction || "").trim()) missingFields.push("CT Screening: Allergic Reaction");
+            if (c.contrastAllergyReaction === "Yes" && !String(c.reactionDetails || "").trim()) missingFields.push("CT Screening: Reaction Details");
+          }
+          if (reqCats.includes("mri")) {
+            const m = ans.mri || {};
+            if (!String(m.patientAge || "").trim()) missingFields.push("MRI Screening: Patient's Age");
+            if (!String(m.pacemaker || "").trim()) missingFields.push("MRI Screening: Pacemaker");
+            if (!String(m.weight || "").trim()) missingFields.push("MRI Screening: Weight");
+            if (!String(m.height || "").trim()) missingFields.push("MRI Screening: Height");
+            if (!String(m.mobilityOrFalls || "").trim()) missingFields.push("MRI Screening: Mobility / Falls");
+            if (!String(m.withOrWithWithoutContrast || "").trim()) missingFields.push("MRI Screening: Contrast");
+            if (!String(m.contrastAllergyReaction || "").trim()) missingFields.push("MRI Screening: Allergic Reaction");
+            if (!String(m.metalWeldingOrEyes || "").trim()) missingFields.push("MRI Screening: Welding / Metal in Eyes");
+            if (!String(m.metalObjectInBody || "").trim()) missingFields.push("MRI Screening: Metal Object in Body");
+            if (m.metalObjectInBody === "Yes" && !String(m.metalObjectDetails || "").trim()) missingFields.push("MRI Screening: Metal Object Details");
+            if (!String(m.bulletsInBody || "").trim()) missingFields.push("MRI Screening: Bullets in Body");
+            if (m.bulletsInBody === "Yes" && !String(m.bulletDetails || "").trim()) missingFields.push("MRI Screening: Bullet Location");
+            if (!String(m.implant || "").trim()) missingFields.push("MRI Screening: Implant");
+            if (m.implant === "Yes" && !String(m.implantDetails || "").trim()) missingFields.push("MRI Screening: Implant Details");
+            if (!String(m.pumps || "").trim()) missingFields.push("MRI Screening: Pumps");
+            if (m.pumps === "Yes" && !String(m.pumpDetails || "").trim()) missingFields.push("MRI Screening: Pump Details");
+            if (!String(m.prosthetics || "").trim()) missingFields.push("MRI Screening: Prosthetics");
+            if (m.prosthetics === "Yes" && !String(m.prostheticDetails || "").trim()) missingFields.push("MRI Screening: Prosthetic Details");
+            if (!String(m.nonNativeBodyItems || "").trim()) missingFields.push("MRI Screening: Non-Native Body Items");
+            if (m.nonNativeBodyItems === "Yes" && !String(m.nonNativeBodyDetails || "").trim()) missingFields.push("MRI Screening: Non-Native Item Details");
+            if (!String(m.claustrophobic || "").trim()) missingFields.push("MRI Screening: Claustrophobic");
+          }
+
+          if (!scheduleContext.prepReviewed) missingFields.push("Prep Instructions Reviewed");
+
+          if (missingFields.length > 0) {
+            const msg = `Cannot ${actionType === "reschedule" ? "reschedule" : "schedule"} appointment. Missing required fields: ${missingFields.join(", ")}.`;
+            showBannerMessage(msg);
+            openModal(
+              "Incomplete Information",
+              `<p style="margin-top:0;">Please complete all required fields before ${actionType === "reschedule" ? "rescheduling" : "scheduling"} the appointment:</p><ul style="margin:8px 0 0 18px;">${missingFields.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul>`,
+              [{ label: "OK", className: "btn btn-primary", onClick: closeModal }]
+            );
+            return;
+          }
+        }
+
+        const screeningLines = buildScreeningSummaryLines();
+        const screeningAnswersCopy = JSON.parse(JSON.stringify(scheduleContext.screeningAnswers || getDefaultScreeningAnswers()));
+        const notes = screeningLines.length ? `${notesRaw ? notesRaw + " | " : ""}${screeningLines.join(" | ")}` : notesRaw;
+
+        let patient = existingPatient || getPatientByMrn(mrnInput);
+        if (!patient) {
+          patient = {
+            mrn: mrnInput, firstName: fn, lastName: ln, dob, sex, address, city, state: stateCode, zip, phone, email,
+            insurance: {
+              paymentType,
+              insurerName: paymentType === "Insurance" ? insNameVal : "",
+              policyNumber: paymentType === "Insurance" ? insPolicyVal : "",
+              subscriberFirstName: paymentType === "Insurance" ? insSubFirstVal : fn,
+              subscriberLastName: paymentType === "Insurance" ? insSubLastVal : ln,
+              subscriberDob: paymentType === "Insurance" ? insSubDobVal : dob
+            },
+            priorDoctorIds: docId ? [docId] : [], items: [], documents: []
+          };
+          state.patients.push(patient);
+        } else {
+          patient.firstName = fn; patient.lastName = ln; patient.dob = dob; patient.sex = sex;
+          patient.address = address; patient.city = city; patient.state = stateCode; patient.zip = zip;
+          patient.phone = phone; patient.email = email;
+          patient.insurance = {
+            ...(patient.insurance || {}),
+            paymentType,
+            insurerName: paymentType === "Insurance" ? insNameVal : (patient.insurance?.insurerName || ""),
+            policyNumber: paymentType === "Insurance" ? insPolicyVal : (patient.insurance?.policyNumber || ""),
+            subscriberFirstName: paymentType === "Insurance" ? insSubFirstVal : (patient.insurance?.subscriberFirstName || fn),
+            subscriberLastName: paymentType === "Insurance" ? insSubLastVal : (patient.insurance?.subscriberLastName || ln),
+            subscriberDob: paymentType === "Insurance" ? insSubDobVal : (patient.insurance?.subscriberDob || dob)
+          };
+          if (docId && !(patient.priorDoctorIds || []).includes(docId)) patient.priorDoctorIds.push(docId);
+        }
+
+        if (actionType === "cancel") {
+          const prevSlot = targetItem ? { date: targetItem.date, time: targetItem.time, siteName: targetItem.siteName } : null;
+          if (targetItem) {
+            targetItem.status = "Cancelled";
+            targetItem.notes = notes || (scheduleContext.reason ? `Cancelled: ${scheduleContext.reason}` : "Cancelled");
+            state.bookedSlots = state.bookedSlots.filter(b => !(b.siteName === targetItem.siteName && b.date === targetItem.date && b.time === targetItem.time && b.modality === targetItem.modality));
+          }
+          recordAppointmentHistory({ action: "Cancelled", patient, itemId: targetItem?.id || "", modality: targetItem?.modality || scheduleContext.examSelections[0], previousSlot: prevSlot, newSlot: null, reason: scheduleContext.reason || notesRaw || "Cancelled" });
+          showBannerMessage(`Cancelled appointment for ${patient.firstName} ${patient.lastName}.`);
+        } else if (actionType === "confirm") {
+          const slotRef = targetItem ? { date: targetItem.date, time: targetItem.time, siteName: targetItem.siteName } : null;
+          if (targetItem) { targetItem.status = "Schedule"; targetItem.notes = notes || "Confirmed by patient."; }
+          recordAppointmentHistory({ action: "Confirmed", patient, itemId: targetItem?.id || "", modality: targetItem?.modality || scheduleContext.examSelections[0], previousSlot: slotRef, newSlot: slotRef, reason: notesRaw || "Confirmed by patient." });
+          showBannerMessage(`Confirmed appointment for ${patient.firstName} ${patient.lastName}.`);
+        } else if (actionType === "reschedule") {
+          const slots = scheduleContext.examSlots || [];
+          const primarySlot = slots[0];
+          if (!primarySlot) { showBannerMessage("Please select a slot for every exam."); return; }
+          const prevSlot = targetItem ? { date: targetItem.date, time: targetItem.time, siteName: targetItem.siteName } : null;
+          if (targetItem) {
+            state.bookedSlots = state.bookedSlots.filter(b => !(b.siteName === targetItem.siteName && b.date === targetItem.date && b.time === targetItem.time && b.modality === targetItem.modality));
+            targetItem.date = primarySlot.date; targetItem.time = primarySlot.time; targetItem.siteName = primarySlot.siteName;
+            targetItem.status = "Schedule"; targetItem.diagnosis = diagnosis; targetItem.doctorId = docId; targetItem.paymentType = paymentType;
+            targetItem.screeningAnswers = screeningAnswersCopy;
+            targetItem.notes = notes || (scheduleContext.reason ? `Rescheduled (${scheduleContext.reason})` : "Rescheduled");
+            state.bookedSlots.push({ siteName: primarySlot.siteName, date: primarySlot.date, time: primarySlot.time, modality: targetItem.modality });
+            recordAppointmentHistory({ action: "Rescheduled", patient, itemId: targetItem.id, modality: targetItem.modality, previousSlot: prevSlot, newSlot: { date: primarySlot.date, time: primarySlot.time, siteName: primarySlot.siteName }, reason: scheduleContext.reason || notesRaw || "Rescheduled" });
+          }
+          for (let i = 1; i < scheduleContext.examSelections.length; i++) {
+            const exName = scheduleContext.examSelections[i];
+            const exSlot = slots[i] || primarySlot;
+            const newItemId = "EX-" + Date.now() + "-" + i + "-" + Math.random().toString(36).slice(2, 5);
+            patient.items.unshift({ id: newItemId, modality: exName, status: "Schedule", date: exSlot.date, time: exSlot.time, siteName: exSlot.siteName, diagnosis, doctorId: docId, paymentType, notes, screeningAnswers: screeningAnswersCopy });
+            state.bookedSlots.push({ siteName: exSlot.siteName, date: exSlot.date, time: exSlot.time, modality: exName });
+            recordAppointmentHistory({ action: "Scheduled", patient, itemId: newItemId, modality: exName, previousSlot: null, newSlot: { date: exSlot.date, time: exSlot.time, siteName: exSlot.siteName }, reason: scheduleContext.reason || notesRaw || "Scheduled during reschedule" });
+          }
+          showBannerMessage(`Rescheduled appointment for ${patient.firstName} ${patient.lastName} (${scheduleContext.examSelections.length} exam(s)).`);
+        } else {
+          const slots = scheduleContext.examSlots || [];
+          if (!slots.length || !slots[0]) { showBannerMessage("Please select a slot for every exam."); return; }
+          scheduleContext.examSelections.forEach((exName, idx) => {
+            const slot = slots[idx];
+            if (!slot) return;
+            const newItemId = "EX-" + Date.now() + "-" + idx + "-" + Math.random().toString(36).slice(2, 5);
+            patient.items.unshift({ id: newItemId, modality: exName, status: "Schedule", date: slot.date, time: slot.time, siteName: slot.siteName, diagnosis, doctorId: docId, paymentType, notes, screeningAnswers: screeningAnswersCopy });
+            state.bookedSlots.push({ siteName: slot.siteName, date: slot.date, time: slot.time, modality: exName });
+            recordAppointmentHistory({ action: "Scheduled", patient, itemId: newItemId, modality: exName, previousSlot: null, newSlot: { date: slot.date, time: slot.time, siteName: slot.siteName }, reason: notesRaw || diagnosis || "Scheduled new appointment" });
+          });
+          showBannerMessage(`Scheduled ${scheduleContext.examSelections.length} exam(s) for ${patient.firstName} ${patient.lastName} (${patient.mrn}).`);
+        }
+
+        saveState(state);
+        activePatientMrn = patient.mrn;
+        document.getElementById("patientAccountSection").style.display = "block";
+        renderPatientAccount();
+        if (document.getElementById("appointmentHistorySection").style.display === "block") renderAppointmentHistorySection();
+        document.getElementById("scheduleAppointmentSection").style.display = "none";
+        scheduleContext = null;
+      }
+
+      updateHistoryCounterBadge();
+
+      if (isDedicatedAccountTab) {
+        const targetMrn = urlParams.get("mrn");
+        if (getPatientByMrn(targetMrn)) {
+          document.getElementById("patientSearchSection").style.display = "none";
+          openPatientAccount(targetMrn);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
