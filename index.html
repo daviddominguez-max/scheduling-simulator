@@ -1,0 +1,168 @@
+<!-- ... existing code ... -->
+      const STORAGE_KEY_V8 = "scheduling_practice_simulator_v8";
+      const STORAGE_KEY_V7 = "scheduling_practice_simulator_v7";
+      const STORAGE_KEY_V6 = "scheduling_practice_simulator_v6";
+
+      // Configuración Web de Firebase para sincronizar entre estudiantes en GitHub Pages
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyAPJvI0WA3ZCi47pxEsJQ35BIh9XBaY7cU",
+        authDomain: "scheduling-simulator.firebaseapp.com",
+        projectId: "scheduling-simulator",
+        storageBucket: "scheduling-simulator.firebasestorage.app",
+        messagingSenderId: "428386125726",
+        appId: "1:428386125726:web:2044f81a62c3888c10b88f",
+        measurementId: "G-ZVNQQQ340D"
+      };
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const ROOM_ID = (urlParams.get("room") || "salon-general")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, "-") || "salon-general";
+      const ROOM_DOC_PATH = ["artifacts", "sps-b19", "public", "data", "rooms", ROOM_ID];
+
+      let cloudSync = {
+        enabled: false,
+        db: null,
+        docRef: null,
+        setDoc: null,
+        suppressNextSnapshot: false,
+        saveTimer: null
+      };
+
+      function setSyncBadge(text, tone = "info") {
+        const badge = document.getElementById("syncStatusBadge");
+        if (!badge) return;
+        badge.textContent = text;
+        badge.style.background = tone === "ok" ? "#d1f4e0" : tone === "warn" ? "#ffefc2" : "rgba(255,255,255,0.18)";
+        badge.style.color = tone === "ok" ? "#146c43" : tone === "warn" ? "#8a5300" : "#ffffff";
+      }
+
+      function showBannerMessage(text) {
+<!-- ... existing code ... -->
+  <header class="app-header">
+    <div class="header-inner">
+      <h1>Scheduling Practice Simulator</h1>
+      <div class="header-right">
+        <span class="header-badge" id="syncStatusBadge" title="Sala activa para sincronizar entre estudiantes">Local Sync</span>
+        <button type="button" class="btn btn-yellow" id="headerAppointmentHistoryBtn">
+          Appointment History <span class="history-count-pill" id="headerHistoryCount">0</span>
+        </button>
+        <span class="header-badge">Radiology Training Environment</span>
+      </div>
+    </div>
+  </header>
+<!-- ... existing code ... -->
+      function saveState(st) {
+        try { localStorage.setItem(STORAGE_KEY_V8, JSON.stringify(st)); } catch (e) { console.error(e); }
+        scheduleCloudSave(st);
+      }
+
+      function scheduleCloudSave(st) {
+        if (!cloudSync.enabled || !cloudSync.docRef || !cloudSync.setDoc) return;
+        if (cloudSync.saveTimer) clearTimeout(cloudSync.saveTimer);
+        setSyncBadge(`Sala: ${ROOM_ID} (guardando...)`, "warn");
+        cloudSync.saveTimer = setTimeout(async () => {
+          try {
+            cloudSync.suppressNextSnapshot = true;
+            await cloudSync.setDoc(cloudSync.docRef, {
+              roomId: ROOM_ID,
+              updatedAt: new Date().toISOString(),
+              payload: JSON.stringify(st)
+            });
+            setSyncBadge(`Sala: ${ROOM_ID} (en vivo)`, "ok");
+          } catch (err) {
+            cloudSync.suppressNextSnapshot = false;
+            console.error("Error al guardar en la nube:", err);
+            setSyncBadge(`Sala: ${ROOM_ID} (error nube)`, "warn");
+          }
+        }, 250);
+      }
+
+      async function initCloudRoomSync() {
+        try {
+          const [{ initializeApp }, { getFirestore, doc, getDoc, setDoc, onSnapshot }] = await Promise.all([
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+          ]);
+          const app = initializeApp(FIREBASE_CONFIG);
+          const db = getFirestore(app);
+          const docRef = doc(db, ...ROOM_DOC_PATH);
+
+          cloudSync.db = db;
+          cloudSync.docRef = docRef;
+          cloudSync.setDoc = setDoc;
+          cloudSync.enabled = true;
+
+          const snap = await getDoc(docRef);
+          if (snap.exists() && snap.data()?.payload) {
+            const remoteState = JSON.parse(snap.data().payload);
+            if (remoteState && Array.isArray(remoteState.patients) && Array.isArray(remoteState.doctors)) {
+              state = remoteState;
+              localStorage.setItem(STORAGE_KEY_V8, JSON.stringify(state));
+              updateHistoryCounterBadge();
+              if (activePatientMrn) renderPatientAccount();
+              if (document.getElementById("appointmentHistorySection").style.display === "block") {
+                renderAppointmentHistorySection();
+              }
+            }
+          } else {
+            await setDoc(docRef, {
+              roomId: ROOM_ID,
+              updatedAt: new Date().toISOString(),
+              payload: JSON.stringify(state)
+            });
+          }
+
+          setSyncBadge(`Sala: ${ROOM_ID} (en vivo)`, "ok");
+
+          onSnapshot(
+            docRef,
+            (snapshot) => {
+              if (cloudSync.suppressNextSnapshot) {
+                cloudSync.suppressNextSnapshot = false;
+                return;
+              }
+              if (!snapshot.exists() || !snapshot.data()?.payload) return;
+              try {
+                const incoming = JSON.parse(snapshot.data().payload);
+                if (!incoming || !Array.isArray(incoming.patients)) return;
+                state = incoming;
+                localStorage.setItem(STORAGE_KEY_V8, JSON.stringify(state));
+                updateHistoryCounterBadge();
+                if (activePatientMrn) {
+                  renderPatientAccount();
+                  if (document.getElementById("patientDocumentsSection").style.display === "block") {
+                    renderPatientDocuments();
+                  }
+                }
+                if (document.getElementById("appointmentHistorySection").style.display === "block") {
+                  renderAppointmentHistorySection();
+                }
+              } catch (parseErr) {
+                console.error("Error leyendo actualización remota:", parseErr);
+              }
+            },
+            (err) => {
+              console.error("Error en suscripción en tiempo real:", err);
+              setSyncBadge(`Sala: ${ROOM_ID} (sin permiso)`, "warn");
+            }
+          );
+        } catch (err) {
+          console.error("No se pudo iniciar la sincronización en la nube:", err);
+          setSyncBadge(`Sala: ${ROOM_ID} (local)`, "warn");
+        }
+      }
+
+      let state = loadState();
+<!-- ... existing code ... -->
+      function getPatientByMrn(mrn) { return state.patients.find(p => p.mrn === mrn) || null; }
+      function getDoctorById(id) { return state.doctors.find(d => d.id === id) || null; }
+
+      function openPatientAccountInNewTab(mrn) {
+<!-- ... existing code ... -->
+      updateHistoryCounterBadge();
+      initCloudRoomSync();
+
+      if (isDedicatedAccountTab) {
+<!-- ... existing code ... -->
